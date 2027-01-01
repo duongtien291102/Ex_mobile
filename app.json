@@ -17,7 +17,8 @@
       "package": "vn.baogiaai.mobile",
       "permissions": [
         "android.permission.CAMERA",
-        "android.permission.READ_MEDIA_IMAGES"
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -29,6 +30,12 @@
           "photosPermission": "Cho phép BáoGiá AI chọn ảnh từ thư viện."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cdfaa885-4bec-41df-b645-7836cb63e5ff"
+      }
+    },
+    "owner": "jaikanes-team"
   }
 }
