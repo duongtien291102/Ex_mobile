@@ -16,7 +16,7 @@ import type {
 } from '../types';
 
 const TOKEN_KEY = 'baogia_ai_jwt';
-const DEFAULT_API_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || 'http://192.168.1.10:8000').replace(/\/$/, '');
+const DEFAULT_API_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://ex.hoangvien.io.vn').replace(/\/$/, '');
 
 let memoryToken: string | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
