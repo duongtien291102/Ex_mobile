@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "BáoGiá AI",
+    "slug": "baogia-ai-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.baogiaai.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Ứng dụng cần quyền Camera để chụp giấy tờ, phiếu viết tay và sơ đồ nguyên lý nhập vào Excel.",
+        "NSPhotoLibraryUsageDescription": "Ứng dụng cần quyền Thư viện ảnh để chọn ảnh sơ đồ nguyên lý và giấy tờ báo giá."
+      }
+    },
+    "android": {
+      "package": "vn.baogiaai.mobile",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Cho phép BáoGiá AI dùng camera để chụp giấy tờ và sơ đồ nguyên lý.",
+          "photosPermission": "Cho phép BáoGiá AI chọn ảnh từ thư viện."
+        }
+      ]
+    ]
+  }
+}
