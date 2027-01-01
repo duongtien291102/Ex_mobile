@@ -50,6 +50,7 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
   const [busyExtract, setBusyExtract] = useState(false);
   const [busySave, setBusySave] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
+  const [expandedItemIdx, setExpandedItemIdx] = useState<number | null>(null);
 
   const activeItems = useMemo(
     () =>
@@ -299,7 +300,7 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
         )}
 
         <Pressable
-          style={[styles.primaryAction, busyExtract && { opacity: 0.6 }]}
+          style={[styles.darkAction, busyExtract && { opacity: 0.6 }]}
           disabled={busyExtract}
           onPress={handleExtract}
         >
@@ -323,40 +324,6 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
       {/* Kết quả bóc tách nhiều Sheet */}
       {items.length > 0 && (
         <View style={styles.sectionLarge}>
-          <Text style={styles.sectionTitle}>THÔNG TIN &amp; SHEET BÁO GIÁ</Text>
-
-          <View style={styles.groupedCard}>
-            <View style={styles.formRow}>
-              <Text style={styles.formLabel}>Khách hàng</Text>
-              <TextInput
-                style={styles.formInput}
-                placeholder="Tên công ty / khách"
-                placeholderTextColor={colors.labelTertiary}
-                value={customerName}
-                onChangeText={setCustomerName}
-              />
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.formRow}>
-              <Text style={styles.formLabel}>Tiêu đề</Text>
-              <TextInput
-                style={styles.formInput}
-                value={title}
-                onChangeText={setTitle}
-              />
-            </View>
-            <View style={styles.divider} />
-            <View style={styles.formRow}>
-              <Text style={styles.formLabel}>Thuế VAT (%)</Text>
-              <TextInput
-                style={[styles.formInput, typography.mono, { textAlign: 'right' }]}
-                keyboardType="numeric"
-                value={vatPercent}
-                onChangeText={setVatPercent}
-              />
-            </View>
-          </View>
-
           {/* Thanh chuyển Sheet */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.sheetStrip}>
             {sheets.map((s) => {
@@ -377,21 +344,29 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
             </Pressable>
           </ScrollView>
 
-          {/* Danh sách hạng mục dạng thẻ thoáng */}
-          <View style={styles.itemsStack}>
-            {activeItems.map(({ item, globalIndex }) => (
-              <View key={globalIndex} style={styles.itemCard}>
-                <View style={styles.itemTop}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={typography.headline}>{item.name}</Text>
-                    {!!item.spec && <Text style={typography.subhead}>{item.spec}</Text>}
-                  </View>
-                  <Pressable onPress={() => removeItem(globalIndex)} hitSlop={10}>
-                    <Trash2 size={16} color={colors.labelTertiary} />
-                  </Pressable>
-                </View>
+          <Text style={styles.sectionTitle}>VẬT TƯ ĐÃ QUÉT ({activeItems.length})</Text>
 
-                <View style={styles.itemStatusRow}>
+          {/* Danh sách hạng mục dạng thẻ thoáng (chạm để sửa SL / đơn giá) */}
+          <View style={styles.itemsStack}>
+            {activeItems.map(({ item, globalIndex }) => {
+              const isEditing = expandedItemIdx === globalIndex;
+              const lineTotal = Math.round((item.quantity || 0) * (item.unit_price || 0));
+              return (
+                <Pressable
+                  key={globalIndex}
+                  style={styles.itemCard}
+                  onPress={() => setExpandedItemIdx(isEditing ? null : globalIndex)}
+                >
+                  <View style={styles.itemTop}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={typography.headline}>{item.name}</Text>
+                      {!!item.spec && <Text style={typography.subhead}>{item.spec}</Text>}
+                    </View>
+                    <Pressable onPress={() => removeItem(globalIndex)} hitSlop={10}>
+                      <Trash2 size={16} color={colors.labelTertiary} />
+                    </Pressable>
+                  </View>
+
                   <StatusPill
                     label={
                       item.match_status === 'exact'
@@ -408,33 +383,74 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
                           : 'red'
                     }
                   />
-                  <Text style={[styles.lineTotal, typography.mono]}>
-                    {formatVnd(Math.round((item.quantity || 0) * (item.unit_price || 0)))}
-                  </Text>
-                </View>
 
-                <View style={styles.itemNumbersRow}>
-                  <View style={styles.numField}>
-                    <Text style={typography.caption}>Số lượng ({item.unit})</Text>
-                    <TextInput
-                      style={[styles.numInput, typography.mono]}
-                      keyboardType="decimal-pad"
-                      value={String(item.quantity)}
-                      onChangeText={(v) => updateItemNumber(globalIndex, 'quantity', v)}
-                    />
+                  <View style={styles.itemPriceFooter}>
+                    <Text style={[styles.lineTotal, typography.mono]}>{formatVnd(lineTotal)}</Text>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <Text style={[styles.qtyReadout, typography.mono]}>
+                        {item.quantity} {item.unit}
+                      </Text>
+                      <Text style={[typography.caption, typography.mono]}>
+                        {formatVnd(item.unit_price)}/{item.unit}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={styles.numField}>
-                    <Text style={typography.caption}>Đơn giá (VNĐ)</Text>
-                    <TextInput
-                      style={[styles.numInput, typography.mono]}
-                      keyboardType="numeric"
-                      value={String(Math.round(item.unit_price))}
-                      onChangeText={(v) => updateItemNumber(globalIndex, 'unit_price', v)}
-                    />
-                  </View>
-                </View>
-              </View>
-            ))}
+
+                  {isEditing && (
+                    <View style={styles.itemNumbersRow}>
+                      <View style={styles.numField}>
+                        <Text style={typography.caption}>Số lượng ({item.unit})</Text>
+                        <TextInput
+                          style={[styles.numInput, typography.mono]}
+                          keyboardType="decimal-pad"
+                          value={String(item.quantity)}
+                          onChangeText={(v) => updateItemNumber(globalIndex, 'quantity', v)}
+                        />
+                      </View>
+                      <View style={styles.numField}>
+                        <Text style={typography.caption}>Đơn giá (VNĐ)</Text>
+                        <TextInput
+                          style={[styles.numInput, typography.mono]}
+                          keyboardType="numeric"
+                          value={String(Math.round(item.unit_price))}
+                          onChangeText={(v) => updateItemNumber(globalIndex, 'unit_price', v)}
+                        />
+                      </View>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={styles.sectionTitle}>THÔNG TIN BÁO GIÁ</Text>
+
+          <View style={styles.groupedCard}>
+            <View style={styles.formRow}>
+              <Text style={styles.formLabel}>Khách hàng</Text>
+              <TextInput
+                style={styles.formInput}
+                placeholder="Tên công ty / khách"
+                placeholderTextColor={colors.labelTertiary}
+                value={customerName}
+                onChangeText={setCustomerName}
+              />
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.formRow}>
+              <Text style={styles.formLabel}>Tiêu đề</Text>
+              <TextInput style={styles.formInput} value={title} onChangeText={setTitle} />
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.formRow}>
+              <Text style={styles.formLabel}>Thuế VAT (%)</Text>
+              <TextInput
+                style={[styles.formInput, typography.mono, { textAlign: 'right' }]}
+                keyboardType="numeric"
+                value={vatPercent}
+                onChangeText={setVatPercent}
+              />
+            </View>
           </View>
 
           {/* Tổng cộng & Xuất Excel */}
@@ -579,6 +595,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  darkAction: {
+    marginTop: spacing.md,
+    height: 48,
+    borderRadius: radii.sm,
+    backgroundColor: colors.label,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
   primaryActionText: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '600' },
   noticeBox: {
     marginTop: spacing.md,
@@ -633,9 +659,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  itemStatusRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  lineTotal: { fontSize: 15.5, fontWeight: '700', color: colors.label },
-  itemNumbersRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 2 },
+  itemPriceFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 2 },
+  lineTotal: { fontSize: 16.5, fontWeight: '700', color: colors.label },
+  qtyReadout: { fontSize: 14, fontWeight: '600', color: colors.label },
+  itemNumbersRow: { flexDirection: 'row', gap: spacing.sm, marginTop: 6, paddingTop: 10, borderTopWidth: hairline, borderTopColor: colors.separator },
   numField: { flex: 1, gap: 4 },
   numInput: {
     height: 40,

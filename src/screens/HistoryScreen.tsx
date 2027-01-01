@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalValue: { fontSize: 16.5, fontWeight: '700', color: colors.label },
   divider: { height: hairline, backgroundColor: colors.separator },
-  actionsRow: { flexDirection: 'row', justifyContent: 'flex-start', gap: spacing.lg },
+  actionsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36 },
   actionText: { fontSize: 13.5, fontWeight: '600' },
   emptyCard: {
