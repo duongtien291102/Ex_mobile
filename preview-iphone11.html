@@ -3,127 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>BáoGiá AI Mobile — Mẫu giao diện iPhone 11</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <title>BáoGiá AI Mobile — Mẫu iPhone 11</title>
   <style>
-    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-    }
-    .ios-canvas { background: #F2F2F7; color: #1C1C1E; }
-    .ios-card { background: #FFFFFF; border-radius: 14px; }
-    .ios-hairline { height: 0.5px; background: rgba(60, 60, 67, 0.14); }
-    .ios-tabbar {
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      border-top: 0.5px solid rgba(60, 60, 67, 0.16);
-    }
-    .ios-segmented { background: rgba(118, 118, 128, 0.12); border-radius: 10px; padding: 3px; }
-    .ios-seg-active {
-      background: #FFFFFF;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.09);
-      color: #1C1C1E;
-      font-weight: 600;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: #F2F2F7; color: #1C1C1E; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    .app { max-width: 414px; min-height: 100dvh; margin: 0 auto; background: #F2F2F7; display: flex; flex-direction: column; position: relative; }
+    .main { flex: 1; padding: 18px 20px 96px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+    .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #8E8E93; text-transform: uppercase; }
+    h1 { margin: 2px 0 0; font-size: 31px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; color: #1C1C1E; }
+    .sub { margin: 4px 0 0; font-size: 13.5px; color: #636366; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 999px; border: none; background: #FFFFFF; color: #636366; display: grid; place-items: center; cursor: pointer; }
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; background: rgba(118,118,128,0.12); border-radius: 10px; margin-bottom: 18px; }
+    .seg-btn { border: none; background: transparent; padding: 8px 6px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #636366; cursor: pointer; }
+    .seg-btn.active { background: #FFFFFF; color: #1C1C1E; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.09); }
+    .card { background: #FFFFFF; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+    .grouped { background: #FFFFFF; border-radius: 14px; overflow: hidden; margin-bottom: 16px; }
+    .hairline { height: 0.5px; background: rgba(60,60,67,0.14); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .btn { height: 48px; border-radius: 11px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .btn-blue { background: #007AFF; color: #FFFFFF; }
+    .btn-blue-soft { background: rgba(0,122,255,0.10); color: #007AFF; }
+    .btn-dark { background: #1C1C1E; color: #FFFFFF; width: 100%; }
+    .btn-full { width: 100%; }
+    .sec-title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; color: #636366; text-transform: uppercase; margin: 22px 0 10px 4px; }
+    .sheets { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+    .sheet-pill { height: 34px; padding: 0 14px; border-radius: 999px; border: none; background: #FFFFFF; color: #636366; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .sheet-pill.active { background: #1C1C1E; color: #FFFFFF; }
+    .sheet-pill.add { background: rgba(0,122,255,0.10); color: #007AFF; }
+    .item-name { font-size: 15.5px; font-weight: 600; color: #1C1C1E; line-height: 1.35; }
+    .item-spec { font-size: 13px; color: #636366; margin-top: 2px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .pill-green { background: rgba(52,199,89,0.14); color: #248A3D; }
+    .pill-amber { background: rgba(255,149,0,0.14); color: #B25000; }
+    .pill-gray { background: rgba(118,118,128,0.12); color: #636366; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Desktop iPhone 11 414x896 preview frame; collapses cleanly to full screen on real phone */
-    .phone-frame {
-      width: 414px;
-      height: 896px;
-      max-height: calc(100vh - 48px);
-      border-radius: 46px;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.22), 0 0 0 10px #1C1C1E, 0 0 0 12px #3A3A3C;
-      overflow: hidden;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-    }
-    .notch {
-      width: 196px;
-      height: 28px;
-      background: #1C1C1E;
-      border-bottom-left-radius: 18px;
-      border-bottom-right-radius: 18px;
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 30;
-    }
-    @media (max-width: 480px) {
-      .stage-wrap { padding: 0 !important; }
-      .desktop-toolbar { display: none !important; }
-      .phone-frame {
-        width: 100vw;
-        height: 100dvh;
-        max-height: none;
-        border-radius: 0;
-        box-shadow: none;
-      }
-      .notch { display: none; }
-    }
+    .num-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .num-label { display: block; font-size: 11.5px; color: #8E8E93; font-weight: 500; margin-bottom: 4px; }
+    .num-input { width: 100%; height: 40px; border-radius: 9px; border: none; background: #F2F2F7; padding: 0 12px; text-align: right; font-size: 14.5px; font-weight: 600; color: #1C1C1E; outline: none; }
+    .textarea { width: 100%; min-height: 84px; border: none; background: transparent; font: inherit; font-size: 14.5px; line-height: 1.5; color: #1C1C1E; outline: none; resize: none; margin-bottom: 10px; }
+    .search-box { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; background: rgba(118,118,128,0.12); margin-bottom: 16px; }
+    .search-box input { flex: 1; border: none; background: transparent; font-size: 15px; outline: none; color: #1C1C1E; }
+    .list-row { width: 100%; border: none; background: transparent; text-align: left; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; }
+    .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 414px; background: rgba(255,255,255,0.94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 0.5px solid rgba(60,60,67,0.16); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 4px calc(10px + env(safe-area-inset-bottom)); z-index: 20; }
+    .tab-btn { border: none; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: #8E8E93; cursor: pointer; padding: 2px 0; }
+    .tab-btn.active { color: #007AFF; font-weight: 600; }
+    .login-wrap { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; padding: 28px 24px; }
+    .app-icon { width: 56px; height: 56px; border-radius: 15px; background: #007AFF; color: #FFF; display: grid; place-items: center; font-size: 26px; font-weight: 700; margin-bottom: 14px; }
+    .form-row { display: flex; align-items: center; min-height: 52px; padding: 0 16px; }
+    .form-row label { width: 84px; font-size: 15px; font-weight: 500; }
+    .form-row input { flex: 1; border: none; background: transparent; font-size: 15px; outline: none; }
+    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 40px); max-width: 374px; background: rgba(28,28,30,0.95); color: #FFF; padding: 12px 16px; border-radius: 14px; font-size: 13px; font-weight: 500; text-align: center; display: none; z-index: 50; }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div class="stage-wrap min-h-screen flex flex-col items-center justify-center p-5 gap-4">
-    <!-- Compact Desktop Switcher -->
-    <div class="desktop-toolbar flex flex-wrap items-center justify-center gap-2 text-xs">
-      <span class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] font-medium">
-        iPhone 11 · 414 × 896 pt · Apple HIG + Không gian âm
-      </span>
-      <button id="toggle-auth-btn" onclick="toggleAuthPreview()" class="px-3 py-1.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold hover:opacity-80 cursor-pointer">
-        Xem màn Đăng nhập
-      </button>
-    </div>
-
-    <!-- iPhone 11 Viewport -->
-    <div class="phone-frame ios-canvas">
-      <div class="notch"></div>
-
-      <!-- iOS Status Bar -->
-      <div class="flex items-center justify-between px-7 pt-3 pb-2 text-[13px] font-semibold text-[#1C1C1E] select-none shrink-0 z-20">
-        <span>9:41</span>
-        <div class="flex items-center gap-1.5">
-          <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="0.8"/><rect x="4.3" y="5" width="3" height="6" rx="0.8"/><rect x="8.6" y="2.5" width="3" height="8.5" rx="0.8"/><rect x="13" y="0" width="3" height="11" rx="0.8"/></svg>
-          <svg width="24" height="11" viewBox="0 0 24 11" fill="none"><rect x="0.5" y="0.5" width="20" height="10" rx="2.5" stroke="#1C1C1E" stroke-opacity="0.45"/><rect x="2" y="2" width="17" height="7" rx="1.2" fill="#1C1C1E"/><path d="M22 3.5V7.5C22.8 7.2 23.3 6.4 23.3 5.5C23.3 4.6 22.8 3.8 22 3.5Z" fill="#1C1C1E" fill-opacity="0.5"/></svg>
-        </div>
-      </div>
-
-      <!-- Screen Container -->
-      <div id="screen-root" class="flex-1 overflow-y-auto no-scrollbar"></div>
-
-      <!-- iOS Frosted Bottom Tab Bar -->
-      <nav id="ios-tabbar" class="ios-tabbar shrink-0 px-2 pt-2 pb-6 flex items-center justify-around">
-        <button onclick="setTab('workspace')" data-tab="workspace" class="tab-btn flex flex-col items-center gap-1 min-w-[68px] cursor-pointer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-          <span class="text-[11px]">Báo giá</span>
-        </button>
-        <button onclick="setTab('catalog')" data-tab="catalog" class="tab-btn flex flex-col items-center gap-1 min-w-[68px] cursor-pointer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
-          <span class="text-[11px]">Kho giá</span>
-        </button>
-        <button onclick="setTab('history')" data-tab="history" class="tab-btn flex flex-col items-center gap-1 min-w-[68px] cursor-pointer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          <span class="text-[11px]">Kiểm soát</span>
-        </button>
-        <button onclick="setTab('files')" data-tab="files" class="tab-btn flex flex-col items-center gap-1 min-w-[68px] cursor-pointer">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-          <span class="text-[11px]">Kho file</span>
-        </button>
-      </nav>
-
-      <!-- iPhone 11 Home Indicator -->
-      <div class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-[134px] h-[5px] rounded-full bg-[#1C1C1E]/80 pointer-events-none"></div>
-
-      <!-- Toast -->
-      <div id="toast" class="hidden absolute top-14 left-5 right-5 z-40 rounded-2xl bg-[#1C1C1E]/95 text-white text-[13px] font-medium px-4 py-3 shadow-lg text-center"></div>
-    </div>
+<body>
+  <div class="app">
+    <div id="toast" class="toast"></div>
+    <main id="root" class="main"></main>
+    <nav id="tabbar" class="tabbar">
+      <button class="tab-btn active" data-tab="workspace" onclick="setTab('workspace')"><span>📄</span><span>Báo giá</span></button>
+      <button class="tab-btn" data-tab="catalog" onclick="setTab('catalog')"><span>🗂️</span><span>Kho giá</span></button>
+      <button class="tab-btn" data-tab="history" onclick="setTab('history')"><span>🛡️</span><span>Kiểm soát</span></button>
+      <button class="tab-btn" data-tab="files" onclick="setTab('files')"><span>☁️</span><span>Kho file</span></button>
+    </nav>
   </div>
-
   <script>
     const state = {
       loggedIn: true,
@@ -131,386 +76,165 @@
       mode: 'document',
       activeSheet: 'Phòng bơm',
       sheets: ['Phòng bơm', 'Tủ phân phối'],
-      searchCatalog: '',
+      q: '',
       items: [
-        { id: 1, sheet: 'Phòng bơm', name: 'Máng cáp 100×100×1.0mm kèm nắp', spec: 'Sơn tĩnh điện màu đỏ · v6.0', unit: 'md', qty: 16, price: 80200, status: 'exact' },
-        { id: 2, sheet: 'Phòng bơm', name: 'Cút góc 90° co ngang Máng 100×100', spec: 'Có nắp · v6.0', unit: 'Cái', qty: 4, price: 44100, status: 'exact' },
-        { id: 3, sheet: 'Phòng bơm', name: 'Cút góc 90° co lên Máng 100×100', spec: 'Có nắp · v6.0', unit: 'Cái', qty: 6, price: 43100, status: 'exact' },
-        { id: 4, sheet: 'Phòng bơm', name: 'Tê Máng KT 100×100mm', spec: 'Có nắp · v6.0', unit: 'Cái', qty: 6, price: 58100, status: 'exact' },
-        { id: 5, sheet: 'Phòng bơm', name: 'Thanh nối máng + 6 Ecu + bulong M6', spec: 'Nối cho máng 100×100', unit: 'Cái', qty: 60, price: 14200, status: 'suggested' },
-        { id: 6, sheet: 'Tủ phân phối', name: 'Vỏ tủ điện 800×600×250mm', spec: 'Tôn 1.5mm · 2 lớp cánh', unit: 'Vỏ', qty: 1, price: 1850000, status: 'exact' }
+        { id: 1, sheet: 'Phòng bơm', name: 'Máng cáp 100×100×1.0mm kèm nắp', spec: 'Sơn tĩnh điện màu đỏ · v6.0', unit: 'md', qty: 16, price: 80200, st: 'exact' },
+        { id: 2, sheet: 'Phòng bơm', name: 'Cút góc 90° co ngang Máng 100×100', spec: 'Có nắp · v6.0', unit: 'Cái', qty: 4, price: 44100, st: 'exact' },
+        { id: 3, sheet: 'Phòng bơm', name: 'Cút góc 90° co lên Máng 100×100', spec: 'Có nắp · v6.0', unit: 'Cái', qty: 6, price: 43100, st: 'exact' },
+        { id: 4, sheet: 'Phòng bơm', name: 'Tê Máng KT 100×100mm', spec: 'Có nắp · v6.0', unit: 'Cái', qty: 6, price: 58100, st: 'exact' },
+        { id: 5, sheet: 'Phòng bơm', name: 'Thanh nối máng + 6 Ecu + bulong M6', spec: 'Nối cho máng 100×100', unit: 'Cái', qty: 60, price: 14200, st: 'suggested' },
+        { id: 6, sheet: 'Tủ phân phối', name: 'Vỏ tủ điện 800×600×250mm', spec: 'Tôn 1.5mm · 2 lớp cánh', unit: 'Vỏ', qty: 1, price: 1850000, st: 'exact' }
       ],
       catalog: [
-        { code: 'MC-100x100-1.0', name: 'Máng cáp 100×100×1.0mm có nắp', sub: 'Sơn tĩnh điện · Công thức v6.0', unit: 'md', price: 80200 },
-        { code: 'MC-200x100-1.2', name: 'Máng cáp 200×100×1.2mm có nắp', sub: 'Sơn tĩnh điện · Công thức v6.0', unit: 'md', price: 139600 },
+        { code: 'MC-100x100-1.0', name: 'Máng cáp 100×100×1.0mm có nắp', sub: 'Sơn tĩnh điện · v6.0', unit: 'md', price: 80200 },
+        { code: 'MC-200x100-1.2', name: 'Máng cáp 200×100×1.2mm có nắp', sub: 'Sơn tĩnh điện · v6.0', unit: 'md', price: 139600 },
         { code: 'MC-200x100-1.5ZN', name: 'Máng cáp mạ kẽm nhúng nóng 200×100', sub: 'Dày 1.5mm · Có nắp', unit: 'm', price: 259000 },
         { code: 'PK-NOI-H100', name: 'Thanh nối máng H100', sub: 'Phụ kiện máng cáp', unit: 'Cái', price: 10000 },
         { code: 'OC-M6-BO', name: 'Ecu + Bulong M6×15 mạ kẽm', sub: 'Bảng giá OC · v6.0', unit: 'Bộ', price: 700 },
         { code: 'VT-800x600x250', name: 'Vỏ tủ điện 800×600×250 dày 1.5mm', sub: 'Trong nhà · Sơn tĩnh điện', unit: 'Vỏ', price: 1850000 }
       ],
       quotes: [
-        { code: 'BG-20270101-002', title: 'Máng cáp phòng bơm 100×100', customer: 'Anh Minh · PCCC', by: 'Mr. Bình', sheets: 2, total: 5223680, status: 'draft', time: 'Hôm nay, 09:35' },
-        { code: 'BG-20261230-001', title: 'Máng cáp mạ kẽm nhúng nóng', customer: 'Điện nhẹ Tuấn Anh', by: 'Nhân viên KD', sheets: 1, total: 23808304, status: 'approved', time: '30/12, 16:20' }
+        { code: 'BG-20270101-002', title: 'Máng cáp phòng bơm 100×100', customer: 'Anh Minh · PCCC', by: 'Mr. Bình', sheets: 2, total: 5223680, st: 'draft', time: 'Hôm nay, 09:35' },
+        { code: 'BG-20261230-001', title: 'Máng cáp mạ kẽm nhúng nóng', customer: 'Điện nhẹ Tuấn Anh', by: 'Nhân viên KD', sheets: 1, total: 23808304, st: 'approved', time: '30/12, 16:20' }
       ],
       files: [
-        { name: 'Bao_gia_v6.0_-_2021.xlsm', meta: '312 KB · Công thức tính giá', time: 'Hôm nay' },
-        { name: 'Bao_gia_mau_TuanAnh.xlsx', meta: '30 KB · Form xuất báo giá', time: 'Hôm nay' },
-        { name: 'photo-3_phong-bom.jpg', meta: '84 KB · Ảnh khách gửi', time: 'Hôm nay' }
+        { name: 'Bao_gia_v6.0_-_2021.xlsm', meta: '312 KB · Công thức tính giá' },
+        { name: 'Bao_gia_mau_TuanAnh.xlsx', meta: '30 KB · Form xuất báo giá' },
+        { name: 'photo-3_phong-bom.jpg', meta: '84 KB · Ảnh khách gửi' }
       ]
     };
 
     const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(n || 0)) + ' đ';
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._tm);
+      window._tm = setTimeout(() => t.style.display = 'none', 2200);
     }
-
-    function toggleAuthPreview() {
-      state.loggedIn = !state.loggedIn;
-      document.getElementById('toggle-auth-btn').textContent = state.loggedIn ? 'Xem màn Đăng nhập' : 'Vào ứng dụng chính';
-      render();
-    }
-
-    function setTab(t) {
-      state.tab = t;
-      render();
-    }
-
-    function setMode(m) {
-      state.mode = m;
-      render();
-    }
-
-    function setSheet(s) {
-      state.activeSheet = s;
-      render();
-    }
-
-    function updateQty(id, val) {
-      const item = state.items.find((x) => x.id === id);
-      if (item) {
-        item.qty = Math.max(0, Number(val) || 0);
-        render();
-      }
-    }
-
-    function approveQuote(code) {
-      const q = state.quotes.find((x) => x.code === code);
-      if (q) {
-        q.status = 'approved';
-        showToast('Admin tổng đã duyệt khóa ' + code);
-        render();
-      }
-    }
-
-    function renderLogin() {
-      return `
-        <div class="h-full flex flex-col justify-center px-6 py-8">
-          <div class="mb-9">
-            <div class="w-14 h-14 rounded-[15px] bg-[#007AFF] text-white flex items-center justify-center mb-4 shadow-sm">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            </div>
-            <h1 class="text-[32px] font-bold tracking-[-0.03em] text-[#1C1C1E] leading-tight m-0">BáoGiá AI</h1>
-            <p class="text-[15px] text-[#636366] mt-2 leading-relaxed">
-              Chụp giấy tờ, đọc sơ đồ nguyên lý và xuất báo giá Excel chuẩn ngay trên iPhone.
-            </p>
-          </div>
-
-          <div class="ios-card overflow-hidden mb-5">
-            <div class="flex items-center px-4 min-h-[52px]">
-              <span class="w-[82px] text-[15px] font-medium text-[#1C1C1E]">Tài khoản</span>
-              <input value="admin" class="flex-1 text-[15px] bg-transparent outline-none text-[#1C1C1E]" />
-            </div>
-            <div class="ios-hairline ml-4"></div>
-            <div class="flex items-center px-4 min-h-[52px]">
-              <span class="w-[82px] text-[15px] font-medium text-[#1C1C1E]">Mật khẩu</span>
-              <input type="password" value="••••••••" class="flex-1 text-[15px] bg-transparent outline-none text-[#1C1C1E]" />
-            </div>
-          </div>
-
-          <button onclick="toggleAuthPreview()" class="w-full h-[52px] rounded-[14px] bg-[#007AFF] text-white text-[16px] font-semibold active:opacity-80 cursor-pointer">
-            Đăng nhập
-          </button>
-
-          <p class="text-center text-[12px] text-[#8E8E93] mt-8">
-            Lưu phiên bảo mật trong iOS Keychain · Cơ điện Tuấn Anh
-          </p>
-        </div>
-      `;
-    }
-
-    function renderWorkspace() {
-      const sheetItems = state.items.filter((x) => x.sheet === state.activeSheet);
-      const subtotal = state.items.reduce((s, it) => s + it.qty * it.price, 0);
-      const vat = Math.round(subtotal * 0.1);
-      const total = subtotal + vat;
-
-      const badge = (st) =>
-        st === 'exact'
-          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#34C759]/15 text-[#248A3D]"><span class="w-1.5 h-1.5 rounded-full bg-[#248A3D]"></span>Khớp v6.0</span>`
-          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#FF9500]/15 text-[#B25000]"><span class="w-1.5 h-1.5 rounded-full bg-[#B25000]"></span>Cần rà giá</span>`;
-
-      return `
-        <div class="px-5 pt-3 pb-10 space-y-5">
-          <!-- Large Title + Calm Space -->
-          <div class="flex items-end justify-between">
-            <div>
-              <div class="text-[11px] font-semibold tracking-wider text-[#8E8E93] uppercase">ADMIN TỔNG · MR. BÌNH</div>
-              <h1 class="text-[31px] font-bold tracking-[-0.03em] text-[#1C1C1E] leading-tight mt-0.5 m-0">Tạo báo giá</h1>
-            </div>
-            <button onclick="toggleAuthPreview()" class="w-9 h-9 rounded-full bg-white flex items-center justify-center text-[#636366] cursor-pointer" title="Đăng xuất">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            </button>
-          </div>
-
-          <!-- iOS Segmented Control -->
-          <div class="ios-segmented grid grid-cols-3 text-[13px] text-[#636366]">
-            <button onclick="setMode('document')" class="py-2 rounded-[8px] cursor-pointer ${state.mode === 'document' ? 'ios-seg-active' : ''}">Chụp giấy tờ</button>
-            <button onclick="setMode('message')" class="py-2 rounded-[8px] cursor-pointer ${state.mode === 'message' ? 'ios-seg-active' : ''}">Tin nhắn</button>
-            <button onclick="setMode('schematic')" class="py-2 rounded-[8px] cursor-pointer ${state.mode === 'schematic' ? 'ios-seg-active' : ''}">Sơ đồ</button>
-          </div>
-
-          <!-- Focused Action Card -->
-          <div class="ios-card p-4 space-y-3.5">
-            ${
-              state.mode === 'message'
-                ? `<textarea rows="3" class="w-full text-[14.5px] leading-relaxed text-[#1C1C1E] bg-transparent outline-none resize-none" placeholder="Dán tin nhắn số lượng khách gửi...">Máng cáp 100x100 dày 1mm có nắp 16md, 4 co ngang, 6 co lên, 6 tê, 60 thanh nối</textarea>`
-                : `<div class="grid grid-cols-2 gap-2.5">
-                    <button onclick="showToast('Mở Camera iPhone chụp giấy tờ / sơ đồ')" class="h-12 rounded-[10px] bg-[#007AFF] text-white text-[14.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-85">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                      ${state.mode === 'document' ? 'Chụp giấy tờ' : 'Chụp sơ đồ'}
-                    </button>
-                    <button onclick="showToast('Đã chọn photo-3.jpg từ Thư viện ảnh')" class="h-12 rounded-[10px] bg-[#007AFF]/10 text-[#007AFF] text-[14.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-80">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                      Chọn từ máy
-                    </button>
-                  </div>`
-            }
-            <button onclick="showToast('Gemini 3.5 Flash đã bóc tách & khớp đơn giá v6.0!')" class="w-full h-12 rounded-[10px] bg-[#1C1C1E] text-white text-[15px] font-semibold flex items-center justify-center gap-2 cursor-pointer active:opacity-85">
-              <span>✨</span> Bóc tách &amp; Tự tính giá
-            </button>
-          </div>
-
-          <!-- Multi-Sheet Pills -->
-          <div>
-            <div class="text-[11.5px] font-semibold tracking-wider text-[#636366] uppercase mb-2.5 px-1">SHEET BÁO GIÁ (${state.sheets.length} SHEET)</div>
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-              ${state.sheets
-                .map(
-                  (s) => `
-                  <button onclick="setSheet('${s}')" class="px-3.5 h-9 rounded-full text-[13px] font-semibold shrink-0 cursor-pointer ${
-                    s === state.activeSheet ? 'bg-[#1C1C1E] text-white' : 'bg-white text-[#636366]'
-                  }">${s}</button>
-                `
-                )
-                .join('')}
-              <button onclick="showToast('Đã tạo Sheet mới trong bảng báo giá')" class="px-3 h-9 rounded-full text-[13px] font-semibold shrink-0 bg-[#007AFF]/10 text-[#007AFF] cursor-pointer">+ Sheet</button>
-            </div>
-          </div>
-
-          <!-- Extracted Item Cards (Negative Space) -->
-          <div class="space-y-3">
-            ${sheetItems
-              .map(
-                (it) => `
-              <div class="ios-card p-4 space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="text-[15.5px] font-semibold text-[#1C1C1E] leading-snug">${it.name}</div>
-                    <div class="text-[13px] text-[#636366] mt-0.5">${it.spec}</div>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between pt-0.5">
-                  ${badge(it.status)}
-                  <span class="mono text-[15px] font-bold text-[#1C1C1E]">${fmt(it.qty * it.price)}</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5 pt-1">
-                  <label class="block">
-                    <span class="text-[11.5px] text-[#8E8E93] font-medium">SL (${it.unit})</span>
-                    <input type="number" value="${it.qty}" onchange="updateQty(${it.id}, this.value)" class="mt-1 w-full h-10 rounded-[9px] bg-[#F2F2F7] px-3 text-right mono text-[14.5px] font-semibold text-[#1C1C1E] outline-none" />
-                  </label>
-                  <label class="block">
-                    <span class="text-[11.5px] text-[#8E8E93] font-medium">Đơn giá (VNĐ)</span>
-                    <input type="text" value="${new Intl.NumberFormat('vi-VN').format(it.price)}" readonly class="mt-1 w-full h-10 rounded-[9px] bg-[#F2F2F7] px-3 text-right mono text-[14.5px] font-semibold text-[#1C1C1E] outline-none" />
-                  </label>
-                </div>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-
-          <!-- Summary + Share Excel -->
-          <div class="ios-card p-4 space-y-2.5">
-            <div class="flex justify-between text-[13.5px] text-[#636366]">
-              <span>Tạm tính (${state.items.length} dòng · ${state.sheets.length} sheet)</span>
-              <span class="mono text-[#1C1C1E] font-medium">${fmt(subtotal)}</span>
-            </div>
-            <div class="flex justify-between text-[13.5px] text-[#636366]">
-              <span>Thuế GTGT (10%)</span>
-              <span class="mono text-[#1C1C1E] font-medium">${fmt(vat)}</span>
-            </div>
-            <div class="ios-hairline my-1"></div>
-            <div class="flex justify-between items-center">
-              <span class="text-[15.5px] font-semibold text-[#1C1C1E]">Tổng thanh toán</span>
-              <span class="mono text-[19px] font-bold text-[#007AFF]">${fmt(total)}</span>
-            </div>
-            <button onclick="showToast('Đang xuất BaoGia_TuanAnh.xlsx để gửi qua Zalo / AirDrop')" class="mt-2 w-full h-12 rounded-[11px] bg-[#007AFF] text-white text-[15.5px] font-semibold cursor-pointer active:opacity-85">
-              Lưu &amp; Gửi file Excel (.xlsx)
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderCatalog() {
-      const q = state.searchCatalog.trim().toLowerCase();
-      const rows = state.catalog.filter(
-        (c) => !q || c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q)
-      );
-      return `
-        <div class="px-5 pt-3 pb-10 space-y-5">
-          <div>
-            <h1 class="text-[31px] font-bold tracking-[-0.03em] text-[#1C1C1E] m-0">Kho giá</h1>
-            <p class="text-[13.5px] text-[#636366] mt-1">Chạm vào từng vật tư để cập nhật đơn giá nhanh.</p>
-          </div>
-
-          <div class="flex items-center gap-2 h-10 px-3 rounded-[10px] bg-[#767680]/12">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input oninput="state.searchCatalog = this.value; render();" value="${state.searchCatalog}" placeholder="Tìm mã, tên vật tư, quy cách..." class="flex-1 bg-transparent text-[15px] text-[#1C1C1E] outline-none" />
-          </div>
-
-          <div class="ios-card overflow-hidden">
-            ${rows
-              .map(
-                (c, i) => `
-              <button onclick="showToast('Mở bảng sửa giá: ${c.code}')" class="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 active:bg-[#F2F2F7] cursor-pointer">
-                <div class="min-w-0">
-                  <div class="text-[15px] font-semibold text-[#1C1C1E] truncate">${c.name}</div>
-                  <div class="text-[12px] text-[#8E8E93] mt-0.5 truncate">${c.code} · ${c.sub}</div>
-                </div>
-                <div class="text-right shrink-0">
-                  <div class="mono text-[14.5px] font-semibold text-[#007AFF]">${fmt(c.price)}</div>
-                  <div class="text-[11px] text-[#8E8E93]">/${c.unit}</div>
-                </div>
-              </button>
-              ${i < rows.length - 1 ? '<div class="ios-hairline ml-4"></div>' : ''}
-            `
-              )
-              .join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderHistory() {
-      return `
-        <div class="px-5 pt-3 pb-10 space-y-5">
-          <div>
-            <h1 class="text-[31px] font-bold tracking-[-0.03em] text-[#1C1C1E] m-0">Kiểm soát</h1>
-            <p class="text-[13.5px] text-[#636366] mt-1">Admin tổng duyệt khóa sổ, soát lỗi hoặc chia sẻ Excel.</p>
-          </div>
-
-          <div class="space-y-3.5">
-            ${state.quotes
-              .map(
-                (q) => `
-              <div class="ios-card p-4 space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="mono text-[11.5px] text-[#8E8E93]">${q.code}</div>
-                    <div class="text-[16px] font-semibold text-[#1C1C1E] mt-0.5">${q.title}</div>
-                    <div class="text-[13px] text-[#636366]">${q.customer} · ${q.sheets} sheet</div>
-                  </div>
-                  ${
-                    q.status === 'approved'
-                      ? `<span class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#34C759]/15 text-[#248A3D]">Đã duyệt</span>`
-                      : `<span class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[#767680]/12 text-[#636366]">Chờ soát</span>`
-                  }
-                </div>
-                <div class="flex items-center justify-between pt-0.5">
-                  <span class="text-[12px] text-[#8E8E93]">${q.by} · ${q.time}</span>
-                  <span class="mono text-[16px] font-bold text-[#1C1C1E]">${fmt(q.total)}</span>
-                </div>
-                <div class="ios-hairline"></div>
-                <div class="flex items-center gap-5 pt-0.5 text-[13.5px] font-semibold">
-                  <button onclick="showToast('Đang tải ${q.code}.xlsx để gửi Zalo')" class="text-[#007AFF] cursor-pointer">Gửi Excel</button>
-                  ${
-                    q.status !== 'approved'
-                      ? `<button onclick="approveQuote('${q.code}')" class="text-[#248A3D] cursor-pointer">Duyệt khóa</button>`
-                      : ''
-                  }
-                  <button onclick="showToast('Đã gửi yêu cầu sửa cho nhân viên')" class="text-[#D70015] cursor-pointer">Báo sửa</button>
-                </div>
-              </div>
-            `
-              )
-              .join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderFiles() {
-      return `
-        <div class="px-5 pt-3 pb-10 space-y-5">
-          <div class="flex items-center justify-between">
-            <div>
-              <h1 class="text-[31px] font-bold tracking-[-0.03em] text-[#1C1C1E] m-0">Kho file</h1>
-              <p class="text-[13.5px] text-[#636366] mt-1">Đồng bộ Cloudflare R2 với bản Web.</p>
-            </div>
-            <button onclick="showToast('Chọn file để lưu lên Cloudflare R2')" class="w-11 h-11 rounded-full bg-[#007AFF] text-white flex items-center justify-center cursor-pointer active:opacity-85">
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            </button>
-          </div>
-
-          <div class="ios-card overflow-hidden">
-            ${state.files
-              .map(
-                (f, i) => `
-              <button onclick="showToast('Mở file ${f.name}')" class="w-full text-left px-4 py-3.5 flex items-center gap-3 active:bg-[#F2F2F7] cursor-pointer">
-                <div class="w-9 h-9 rounded-[9px] bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center shrink-0">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[15px] font-semibold text-[#1C1C1E] truncate">${f.name}</div>
-                  <div class="text-[12px] text-[#8E8E93] mt-0.5">${f.meta} · ${f.time}</div>
-                </div>
-              </button>
-              ${i < state.files.length - 1 ? '<div class="ios-hairline ml-16"></div>' : ''}
-            `
-              )
-              .join('')}
-          </div>
-        </div>
-      `;
-    }
+    function setTab(t) { state.tab = t; render(); }
+    function setMode(m) { state.mode = m; render(); }
+    function setSheet(s) { state.activeSheet = s; render(); }
+    function toggleAuth() { state.loggedIn = !state.loggedIn; render(); }
+    function setQty(id, v) { const it = state.items.find(x => x.id === id); if (it) { it.qty = Math.max(0, Number(v) || 0); render(); } }
+    function approve(code) { const q = state.quotes.find(x => x.code === code); if (q) { q.st = 'approved'; toast('Admin tổng đã duyệt khóa ' + code); render(); } }
 
     function render() {
-      const root = document.getElementById('screen-root');
-      const tabbar = document.getElementById('ios-tabbar');
+      const root = document.getElementById('root');
+      const bar = document.getElementById('tabbar');
       if (!state.loggedIn) {
-        tabbar.classList.add('hidden');
-        root.innerHTML = renderLogin();
+        bar.style.display = 'none';
+        root.className = '';
+        root.innerHTML = `
+          <div class="login-wrap">
+            <div class="app-icon">⚡</div>
+            <h1>BáoGiá AI</h1>
+            <p class="sub" style="margin:8px 0 28px;font-size:15px;line-height:1.45;">Chụp giấy tờ, đọc sơ đồ nguyên lý và xuất báo giá Excel chuẩn ngay trên iPhone 11.</p>
+            <div class="grouped">
+              <div class="form-row"><label>Tài khoản</label><input value="admin" /></div>
+              <div class="hairline" style="margin-left:16px;"></div>
+              <div class="form-row"><label>Mật khẩu</label><input type="password" value="••••••••" /></div>
+            </div>
+            <button class="btn btn-blue btn-full" onclick="toggleAuth()">Đăng nhập</button>
+            <p style="text-align:center;font-size:12px;color:#8E8E93;margin-top:26px;">iOS Keychain · Cơ điện Tuấn Anh</p>
+          </div>`;
         return;
       }
-      tabbar.classList.remove('hidden');
-      if (state.tab === 'workspace') root.innerHTML = renderWorkspace();
-      else if (state.tab === 'catalog') root.innerHTML = renderCatalog();
-      else if (state.tab === 'history') root.innerHTML = renderHistory();
-      else root.innerHTML = renderFiles();
+      bar.style.display = 'grid';
+      root.className = 'main';
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
 
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        const active = btn.dataset.tab === state.tab;
-        btn.style.color = active ? '#007AFF' : '#8E8E93';
-        btn.style.fontWeight = active ? '600' : '500';
-      });
+      if (state.tab === 'workspace') {
+        const list = state.items.filter(x => x.sheet === state.activeSheet);
+        const sub = state.items.reduce((s, it) => s + it.qty * it.price, 0);
+        const vat = Math.round(sub * 0.1);
+        root.innerHTML = `
+          <div class="top-bar">
+            <div><div class="eyebrow">ADMIN TỔNG · MR. BÌNH</div><h1>Tạo báo giá</h1></div>
+            <button class="icon-btn" onclick="toggleAuth()" title="Đăng xuất">⎋</button>
+          </div>
+          <div class="segmented">
+            <button class="seg-btn ${state.mode==='document'?'active':''}" onclick="setMode('document')">Chụp giấy tờ</button>
+            <button class="seg-btn ${state.mode==='message'?'active':''}" onclick="setMode('message')">Tin nhắn</button>
+            <button class="seg-btn ${state.mode==='schematic'?'active':''}" onclick="setMode('schematic')">Sơ đồ</button>
+          </div>
+          <div class="card">
+            ${state.mode === 'message'
+              ? `<textarea class="textarea">Máng cáp 100x100 dày 1mm có nắp 16md, 4 co ngang, 6 co lên, 6 tê, 60 thanh nối</textarea>`
+              : `<div class="btn-row">
+                   <button class="btn btn-blue" onclick="toast('Mở Camera iPhone chụp giấy tờ')">📷 ${state.mode==='document'?'Chụp giấy tờ':'Chụp sơ đồ'}</button>
+                   <button class="btn btn-blue-soft" onclick="toast('Đã chọn photo-3.jpg')">Chọn từ máy</button>
+                 </div>`}
+            <button class="btn btn-dark" onclick="toast('Gemini 3.5 Flash đã bóc tách & tính giá v6.0!')">✨ Bóc tách &amp; Tự tính giá</button>
+          </div>
+          <div class="sec-title">SHEET BÁO GIÁ (${state.sheets.length} SHEET)</div>
+          <div class="sheets">
+            ${state.sheets.map(s => `<button class="sheet-pill ${s===state.activeSheet?'active':''}" onclick="setSheet('${s}')">${s}</button>`).join('')}
+            <button class="sheet-pill add" onclick="toast('Đã thêm Sheet mới')">+ Sheet</button>
+          </div>
+          ${list.map(it => `
+            <div class="card">
+              <div class="item-name">${it.name}</div>
+              <div class="item-spec">${it.spec}</div>
+              <div class="row-between" style="margin-top:10px;">
+                <span class="pill ${it.st==='exact'?'pill-green':'pill-amber'}"><span class="dot"></span>${it.st==='exact'?'Khớp v6.0':'Cần rà giá'}</span>
+                <span class="mono" style="font-size:15px;font-weight:700;">${fmt(it.qty * it.price)}</span>
+              </div>
+              <div class="num-grid">
+                <div><span class="num-label">SL (${it.unit})</span><input type="number" class="num-input mono" value="${it.qty}" onchange="setQty(${it.id}, this.value)" /></div>
+                <div><span class="num-label">Đơn giá (VNĐ)</span><input type="text" readonly class="num-input mono" value="${new Intl.NumberFormat('vi-VN').format(it.price)}" /></div>
+              </div>
+            </div>`).join('')}
+          <div class="card">
+            <div class="row-between" style="font-size:13.5px;color:#636366;margin-bottom:8px;"><span>Tạm tính (${state.items.length} dòng)</span><span class="mono" style="color:#1C1C1E;">${fmt(sub)}</span></div>
+            <div class="row-between" style="font-size:13.5px;color:#636366;margin-bottom:10px;"><span>VAT (10%)</span><span class="mono" style="color:#1C1C1E;">${fmt(vat)}</span></div>
+            <div class="hairline" style="margin-bottom:10px;"></div>
+            <div class="row-between" style="margin-bottom:14px;"><strong style="font-size:15.5px;">Tổng thanh toán</strong><strong class="mono" style="font-size:19px;color:#007AFF;">${fmt(sub+vat)}</strong></div>
+            <button class="btn btn-blue btn-full" onclick="toast('Xuất BaoGia_TuanAnh.xlsx để gửi Zalo / AirDrop')">Lưu &amp; Gửi file Excel (.xlsx)</button>
+          </div>`;
+      } else if (state.tab === 'catalog') {
+        const rows = state.catalog.filter(c => !state.q || (c.name + c.code + c.sub).toLowerCase().includes(state.q.toLowerCase()));
+        root.innerHTML = `
+          <div class="top-bar"><div><h1>Kho giá</h1><p class="sub">Chạm vào từng vật tư để cập nhật đơn giá.</p></div></div>
+          <div class="search-box"><span>🔍</span><input value="${state.q}" oninput="state.q=this.value;render();" placeholder="Tìm mã, tên vật tư..." /></div>
+          <div class="grouped">
+            ${rows.map((c, i) => `
+              <button class="list-row" onclick="toast('Mở sửa giá ${c.code}')">
+                <div><div style="font-size:15px;font-weight:600;">${c.name}</div><div style="font-size:12px;color:#8E8E93;margin-top:2px;">${c.code} · ${c.sub}</div></div>
+                <div style="text-align:right;"><div class="mono" style="font-size:14.5px;font-weight:600;color:#007AFF;">${fmt(c.price)}</div><div style="font-size:11px;color:#8E8E93;">/${c.unit}</div></div>
+              </button>
+              ${i < rows.length - 1 ? '<div class="hairline" style="margin-left:16px;"></div>' : ''}`).join('')}
+          </div>`;
+      } else if (state.tab === 'history') {
+        root.innerHTML = `
+          <div class="top-bar"><div><h1>Kiểm soát</h1><p class="sub">Admin tổng duyệt khóa sổ &amp; soát lỗi báo giá.</p></div></div>
+          ${state.quotes.map(q => `
+            <div class="card">
+              <div class="row-between" style="align-items:flex-start;">
+                <div><div class="mono" style="font-size:11.5px;color:#8E8E93;">${q.code}</div><div style="font-size:16px;font-weight:600;margin-top:2px;">${q.title}</div><div style="font-size:13px;color:#636366;">${q.customer} · ${q.sheets} sheet</div></div>
+                <span class="pill ${q.st==='approved'?'pill-green':'pill-gray'}">${q.st==='approved'?'Đã duyệt':'Chờ soát'}</span>
+              </div>
+              <div class="row-between" style="margin:12px 0;"><span style="font-size:12px;color:#8E8E93;">${q.by} · ${q.time}</span><strong class="mono" style="font-size:16px;">${fmt(q.total)}</strong></div>
+              <div class="hairline" style="margin-bottom:10px;"></div>
+              <div style="display:flex;gap:18px;font-size:13.5px;font-weight:600;">
+                <button style="border:none;background:none;color:#007AFF;font-weight:600;cursor:pointer;" onclick="toast('Gửi ${q.code}.xlsx qua Zalo')">Gửi Excel</button>
+                ${q.st!=='approved'?`<button style="border:none;background:none;color:#248A3D;font-weight:600;cursor:pointer;" onclick="approve('${q.code}')">Duyệt khóa</button>`:''}
+                <button style="border:none;background:none;color:#D70015;font-weight:600;cursor:pointer;" onclick="toast('Đã báo nhân viên sửa lại')">Báo sửa</button>
+              </div>
+            </div>`).join('')}`;
+      } else {
+        root.innerHTML = `
+          <div class="top-bar"><div><h1>Kho file</h1><p class="sub">Đồng bộ Cloudflare R2 với bản Web.</p></div><button class="btn btn-blue" style="width:42px;height:42px;border-radius:999px;padding:0;" onclick="toast('Tải file lên Cloudflare R2')">+</button></div>
+          <div class="grouped">
+            ${state.files.map((f, i) => `
+              <button class="list-row" onclick="toast('Mở file ${f.name}')">
+                <div><div style="font-size:15px;font-weight:600;">${f.name}</div><div style="font-size:12px;color:#8E8E93;margin-top:2px;">${f.meta}</div></div>
+                <span style="color:#8E8E93;">›</span>
+              </button>
+              ${i < state.files.length - 1 ? '<div class="hairline" style="margin-left:16px;"></div>' : ''}`).join('')}
+          </div>`;
+      }
     }
-
     render();
   </script>
 </body>
