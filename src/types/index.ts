@@ -146,12 +146,14 @@ export interface QuoteDetail {
 
 export interface AttachmentItem {
   readonly id: number;
-  readonly filename: string;
+  readonly quote_id?: number | null;
+  readonly original_filename: string;
   readonly content_type: string;
   readonly size_bytes: number;
-  readonly category: string;
-  readonly uploaded_by_name: string;
+  readonly source_type: string;
+  readonly uploaded_by: string;
   readonly created_at: string;
+  readonly download_url?: string | null;
 }
 
 export interface MobileFileAsset {

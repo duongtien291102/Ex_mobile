@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, FileUp, LogOut, Plus, Save, Share2, Sparkles, Trash2 } from 'lucide-react-native';
+import { Camera, FileSpreadsheet, FileUp, LogOut, Plus, Save, Share2, Sparkles, Trash2 } from 'lucide-react-native';
 
 import { formatVnd, mobileApi } from '../api/client';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -122,6 +122,43 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
       }));
       setAssets((prev) => (mode === 'document' ? [...prev, ...mapped] : [mapped[0]]));
     }
+  };
+
+  const handlePickExcelOrPdf = async () => {
+    const doc = await DocumentPicker.getDocumentAsync({
+      type: [
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-excel',
+        'text/csv',
+        'application/pdf',
+        'image/*',
+      ],
+      copyToCacheDirectory: true,
+    });
+    if (doc.canceled || !doc.assets[0]) return;
+    const a = doc.assets[0];
+    const lower = (a.name || '').toLowerCase();
+    const isExcel = lower.endsWith('.xlsx') || lower.endsWith('.xls') || lower.endsWith('.csv');
+    if (isExcel) {
+      setStatusBanner(null);
+      try {
+        await mobileApi.uploadAttachment(
+          { uri: a.uri, name: a.name, mimeType: a.mimeType || 'application/octet-stream' },
+          'excel_template'
+        );
+        setStatusBanner(`Đã lưu file Excel "${a.name}" lên Kho file (R2) — mở được trên cả Web và iPhone.`);
+        Alert.alert('Đã lưu file Excel', `"${a.name}" đã được tải lên Cloudflare R2 trong tab Kho file.`);
+      } catch (err) {
+        Alert.alert('Lỗi tải Excel', err instanceof Error ? err.message : 'Không thể tải file Excel.');
+      }
+      return;
+    }
+    const next: MobileFileAsset = {
+      uri: a.uri,
+      name: a.name,
+      mimeType: a.mimeType || 'application/octet-stream',
+    };
+    setAssets((prev) => (mode === 'document' ? [...prev, next] : [next]));
   };
 
   const handleExtract = async () => {
@@ -263,9 +300,14 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
               </Pressable>
               <Pressable style={styles.captureBtnSecondary} onPress={handlePickLibraryOrFile}>
                 <FileUp size={19} color={colors.accent} />
-                <Text style={styles.captureBtnSecondaryText}>Chọn từ máy</Text>
+                <Text style={styles.captureBtnSecondaryText}>Chọn ảnh</Text>
               </Pressable>
             </View>
+
+            <Pressable style={styles.excelPickBtn} onPress={handlePickExcelOrPdf}>
+              <FileSpreadsheet size={18} color="#047857" />
+              <Text style={styles.excelPickBtnText}>Chọn file Excel (.xlsx, .xls, .csv) hoặc PDF</Text>
+            </Pressable>
 
             {assets.length > 0 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.thumbStrip}>
@@ -553,6 +595,23 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   captureBtnSecondaryText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  excelPickBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: radii.sm,
+    backgroundColor: '#ECFDF5',
+    borderWidth: hairline,
+    borderColor: '#A7F3D0',
+  },
+  excelPickBtnText: {
+    color: '#047857',
+    fontSize: 13.5,
+    fontWeight: '600',
+  },
   thumbStrip: { marginTop: 4 },
   thumbWrap: { marginRight: 10, position: 'relative' },
   thumbImg: { width: 68, height: 68, borderRadius: 10 },

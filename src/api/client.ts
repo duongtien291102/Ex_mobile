@@ -216,17 +216,29 @@ export const mobileApi = {
     return requestJson<AttachmentItem[]>('/api/attachments');
   },
 
-  uploadAttachment(file: MobileFileAsset, category = 'document'): Promise<AttachmentItem> {
+  uploadAttachment(file: MobileFileAsset, sourceType = 'document'): Promise<AttachmentItem> {
     const form = new FormData();
     form.append('file', {
       uri: file.uri,
       name: file.name,
       type: file.mimeType,
     } as unknown as Blob);
-    form.append('category', category);
-    return requestJson<AttachmentItem>('/api/attachments', {
+    form.append('source_type', sourceType);
+    return requestJson<AttachmentItem>('/api/attachments/upload', {
       method: 'POST',
       body: form,
+    });
+  },
+
+  getAttachmentDownloadUrl(id: number): Promise<{ id: number; original_filename: string; download_url: string; expires_in: number }> {
+    return requestJson<{ id: number; original_filename: string; download_url: string; expires_in: number }>(
+      `/api/attachments/${id}/download-url`
+    );
+  },
+
+  deleteAttachment(id: number): Promise<{ deleted: boolean; id: number }> {
+    return requestJson<{ deleted: boolean; id: number }>(`/api/attachments/${id}`, {
+      method: 'DELETE',
     });
   },
 };
