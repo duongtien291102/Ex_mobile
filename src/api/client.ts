@@ -85,6 +85,44 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function uploadSingleFileMultipart<T>(
+  path: string,
+  file: MobileFileAsset,
+  fieldName: string,
+  parameters: Record<string, string>
+): Promise<T> {
+  const token = await getToken();
+  const res = await FileSystem.uploadAsync(`${DEFAULT_API_BASE}${path}`, file.uri, {
+    httpMethod: 'POST',
+    uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+    fieldName,
+    mimeType: file.mimeType || 'application/octet-stream',
+    parameters,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (res.status === 401 && path !== '/api/auth/login') {
+    await saveToken(null);
+    onUnauthorizedCallback?.();
+  }
+
+  let data: unknown = null;
+  try {
+    data = JSON.parse(res.body);
+  } catch {
+    data = null;
+  }
+
+  if (res.status < 200 || res.status >= 300) {
+    const detail =
+      data && typeof data === 'object' && 'detail' in data && typeof (data as { detail?: unknown }).detail === 'string'
+        ? (data as { detail: string }).detail
+        : `Tải file thất bại (HTTP ${res.status}).`;
+    throw new Error(detail);
+  }
+  return data as T;
+}
+
 export const mobileApi = {
   getBaseUrl(): string {
     return DEFAULT_API_BASE;
@@ -132,19 +170,11 @@ export const mobileApi = {
     discountPercent = 0,
     vatPercent = 10
   ): Promise<ParseResponse> {
-    const form = new FormData();
-    form.append('file', {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    } as unknown as Blob);
-    form.append('target_sheet', targetSheet);
-    form.append('extra_instructions', extraInstructions);
-    form.append('discount_percent', String(discountPercent));
-    form.append('vat_percent', String(vatPercent));
-    return requestJson<ParseResponse>('/api/quotes/parse-schematic', {
-      method: 'POST',
-      body: form,
+    return uploadSingleFileMultipart<ParseResponse>('/api/quotes/parse-schematic', file, 'file', {
+      target_sheet: targetSheet,
+      extra_instructions: extraInstructions,
+      discount_percent: String(discountPercent),
+      vat_percent: String(vatPercent),
     });
   },
 
@@ -217,16 +247,8 @@ export const mobileApi = {
   },
 
   uploadAttachment(file: MobileFileAsset, sourceType = 'document'): Promise<AttachmentItem> {
-    const form = new FormData();
-    form.append('file', {
-      uri: file.uri,
-      name: file.name,
-      type: file.mimeType,
-    } as unknown as Blob);
-    form.append('source_type', sourceType);
-    return requestJson<AttachmentItem>('/api/attachments/upload', {
-      method: 'POST',
-      body: form,
+    return uploadSingleFileMultipart<AttachmentItem>('/api/attachments/upload', file, 'file', {
+      source_type: sourceType,
     });
   },
 
