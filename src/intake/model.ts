@@ -25,15 +25,24 @@ export interface Evidence {
   row?: number;
   cell?: string;
   raw_text?: string;
+  raw_value?: string;
+  status?: string;
+  rejected?: boolean;
   recognition_index?: number;
   value: Value;
 }
 export interface Line {
   id: string;
+  ready?: boolean;
+  target_sheet?: string;
   fields: Fields;
   provenance: Partial<Record<Field, Evidence[]>>;
   missing: string[];
   conflicts: Record<string, unknown>;
+  field_states?: Record<string, string>;
+  invalid_fields?: Record<string, string>;
+  quantity_status?: string;
+  quantity_message?: string;
   price_difference?: number | null;
   pricing_pending?: boolean;
   confirmed: boolean;
@@ -43,6 +52,18 @@ export interface Line {
 export interface Draft {
   quote_id: number;
   version: number;
+  can_undo?: boolean;
+  undo_depth?: number;
+  summary_complete?: boolean;
+  omitted_lines?: {
+    line_id: string;
+    missing?: string[];
+    conflicts?: string[];
+    invalid_fields?: Record<string, string>;
+    quantity_status?: string;
+    quantity_message?: string;
+    price_confirmation_required: boolean;
+  }[];
   ready_for_review?: boolean;
   review_status: string;
   lines: Line[];

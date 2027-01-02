@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useState } from 'react';
+import { requestJson } from '../api/client';
 import { useIntake } from './useIntake';
 import { Btn, Input, Note, Page, Panel, Picker, Row, Title } from './controls';
 import { fmt, labels, numbers, numeric } from './model';
@@ -75,11 +76,25 @@ function LinePanel({
       {!line.excluded && !line.confirmed && (!!line.price_difference || line.pricing_pending) && (
         <Note>Cần xác nhận giá bán và quy cách trước khi duyệt.</Note>
       )}
+      {Object.keys(line.invalid_fields ?? {}).length > 0 && (
+        <Note>
+          Cần kiểm tra:{' '}
+          {Object.entries(line.invalid_fields ?? {})
+            .map(([k, msg]) => `${labels[k as Field] ?? k}: ${msg}`)
+            .join(' · ')}
+        </Note>
+      )}
       {line.missing.length > 0 && (
         <Note>
           Thiếu:{' '}
           {line.missing
-            .map((k) => (k === 'identity' ? 'Nhiều dòng cùng mã hoặc tên' : (labels[k as Field] ?? k)))
+            .map((k) =>
+              k === 'quantity'
+                ? 'Chưa nhập số lượng'
+                : k === 'identity'
+                  ? 'Nhiều dòng cùng mã hoặc tên'
+                  : (labels[k as Field] ?? k),
+            )
             .join(', ')}
         </Note>
       )}
@@ -111,7 +126,10 @@ function LinePanel({
               <Row key={i}>
                 <Note>
                   {kinds[p.kind as keyof typeof kinds] ?? p.kind} {p.sheet}{' '}
-                  {p.cell ?? p.row ?? p.recognition_index} · {display(p.value)} · lô {p.batch_id?.slice(0, 8)}
+                  {p.cell ?? p.row ?? p.recognition_index} · {display(p.value)}
+                  {p.raw_value != null && p.raw_value !== String(p.value) ? ` (gốc: "${p.raw_value}")` : ''}
+                  {p.status === 'zero_source' ? ' · Nguồn ghi 0 — cần kiểm tra' : ''}
+                  {p.status === 'legacy_null_placeholder' ? ' · Trống dữ liệu cũ' : ''} · lô {p.batch_id?.slice(0, 8)}
                 </Note>
                 {!!p.raw_text && <Note>{p.raw_text}</Note>}
                 {Object.hasOwn(line.conflicts, k) && (
@@ -190,11 +208,26 @@ export function Intake({
   onClassic: () => void;
   isAdmin: boolean;
 }) {
-  const { draft, busy, error, legacy, retryable, send, reload, unknown, acknowledge } = useIntake(
+  const { draft, busy, error, legacy, retryable, send, reload, unknown, acknowledge, reconcilePending } = useIntake(
     initial,
     onSaved,
     userId,
   );
+  const [accSuggestions, setAccSuggestions] = useState<{
+    version: number;
+    suggestions: { suggestion_id: string; run_id: string; item: { name: string; unit: string; quantity: number; unit_price: number; note?: string; sheet_name: string } }[];
+  }>();
+  const [accError, setAccError] = useState('');
+  async function loadAccessories() {
+    if (!id) return;
+    setAccError('');
+    try {
+      const res = await requestJson<typeof accSuggestions>('/api/quote-intake/' + id + '/accessories');
+      setAccSuggestions(res);
+    } catch (e) {
+      setAccError(e instanceof Error ? e.message : 'Không tải được đề xuất phụ kiện.');
+    }
+  }
   const [kind, setKind] = useState<keyof typeof kinds>('A'),
     [message, setMessage] = useState(''),
     [asset, setAsset] = useState<Asset | null>(null);
@@ -290,7 +323,10 @@ export function Intake({
             Lần gửi trước cho báo giá {unknown} chưa rõ kết quả. Kiểm tra Lịch sử và phiên bản đã lưu trước
             khi tiếp tục.
           </Note>
-          <Btn click={() => void acknowledge()}>Tôi đã đối chiếu lịch sử</Btn>
+          <Row>
+            <Btn click={() => void reconcilePending()}>Tự đối soát operation_id</Btn>
+            <Btn click={() => void acknowledge()}>Tôi đã đối chiếu lịch sử</Btn>
+          </Row>
         </Panel>
       )}
       <Title>{id ? 'Báo giá #' + id : 'Tạo báo giá'}</Title>
@@ -477,20 +513,83 @@ export function Intake({
               />
             </Panel>
           ))}
-          {!unknown && !editing && !busy && !error && draft.summary && (
+          {active.length > 0 && (
             <Panel>
-              <Title>Tạm tính các dòng đủ dữ liệu</Title>
-              <Note>Trước chiết khấu {fmt(draft.summary.subtotal)} đ</Note>
-              <Note>Giảm giá {fmt(draft.summary.discount_amount)} đ</Note>
-              {draft.summary.tax_groups.map((g) => (
-                <Note key={g.rate}>
-                  VAT {g.rate}% · {fmt(g.amount)} đ
-                </Note>
-              ))}
-              <Title>Tổng thanh toán {fmt(draft.summary.total_amount)} đ</Title>
-              <Note>Duyệt và tải phiên bản đã lưu trong Lịch sử.</Note>
+              <Row>
+                <Title>Phụ kiện đề xuất</Title>
+                <Btn disabled={disabled} click={() => void loadAccessories()}>Xem đề xuất</Btn>
+              </Row>
+              {!!accError && <Note>{accError}</Note>}
+              {accSuggestions &&
+                (accSuggestions.version !== draft.version ? (
+                  <Note>Đề xuất đã lỗi thời. Vui lòng tải lại sau khi sửa tuyến/số lượng.</Note>
+                ) : accSuggestions.suggestions.length === 0 ? (
+                  <Note>Không còn đề xuất phụ kiện chưa xử lý.</Note>
+                ) : (
+                  accSuggestions.suggestions.map((s) => (
+                    <Panel key={s.suggestion_id}>
+                      <Note>
+                        {s.item.name} · {s.item.quantity} {s.item.unit} · {fmt(s.item.unit_price)} đ/{s.item.unit}
+                      </Note>
+                      {!!s.item.note && <Note>{s.item.note}</Note>}
+                      <Row>
+                        <Btn
+                          disabled={disabled}
+                          click={() =>
+                            void send({
+                              method: 'POST',
+                              path: '/' + id + '/accessories',
+                              body: { expected_version: version, suggestion_id: s.suggestion_id, accept: true },
+                            }).then((ok) => {
+                              if (ok) setAccSuggestions(undefined);
+                            })
+                          }
+                        >
+                          Chấp nhận
+                        </Btn>
+                        <Btn
+                          disabled={disabled}
+                          click={() =>
+                            void send({
+                              method: 'POST',
+                              path: '/' + id + '/accessories',
+                              body: { expected_version: version, suggestion_id: s.suggestion_id, accept: false },
+                            }).then((ok) => {
+                              if (ok) setAccSuggestions(undefined);
+                            })
+                          }
+                        >
+                          Từ chối
+                        </Btn>
+                      </Row>
+                    </Panel>
+                  ))
+                ))}
             </Panel>
           )}
+          {!unknown && !editing && !busy && !error && draft.summary && (() => {
+            const omittedCount = draft.omitted_lines?.length ?? active.filter((l) => l.ready === false).length;
+            const partial = !active.length || draft.summary_complete === false || omittedCount > 0;
+            return (
+              <Panel>
+                <Title>
+                  {partial ? 'Tạm tính' : 'Tổng hợp'} {active.length - omittedCount}/{active.length} dòng
+                </Title>
+                {partial && (
+                  <Note>Chưa đủ dữ liệu để chốt tổng. Các dòng đang chờ không được cộng vào số tiền bên dưới.</Note>
+                )}
+                <Note>Trước chiết khấu {fmt(draft.summary.subtotal)} đ</Note>
+                <Note>Giảm giá {fmt(draft.summary.discount_amount)} đ</Note>
+                {draft.summary.tax_groups.map((g) => (
+                  <Note key={g.rate}>
+                    VAT {g.rate}% · {fmt(g.amount)} đ
+                  </Note>
+                ))}
+                <Title>{partial ? 'Tạm tính' : 'Tổng thanh toán'} {fmt(draft.summary.total_amount)} đ</Title>
+                {!partial && <Note>Duyệt và tải phiên bản đã lưu trong Lịch sử.</Note>}
+              </Panel>
+            );
+          })()}
         </>
       )}
       {busy && <Note>Đang cập nhật…</Note>}

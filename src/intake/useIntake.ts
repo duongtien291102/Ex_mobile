@@ -30,8 +30,35 @@ export function useIntake(initial: Start | null, onSaved: (s: Start) => void, us
       active = false;
     };
   }, [marker]);
+  async function reconcilePending() {
+    try {
+      const opId = await storage.getItem(marker + '_op');
+      if (!opId) return false;
+      const res = await requestJson<{ status: string; quote_id?: number; version?: number }>(
+        prefix + '/operations/' + encodeURIComponent(opId),
+      );
+      if (res.status === 'committed' && res.quote_id) {
+        await storage.removeItem(marker);
+        await storage.removeItem(marker + '_op');
+        setUnknown('');
+        const d = await requestJson<Draft>(prefix + '/' + res.quote_id);
+        if (alive.current) accept(d);
+        return true;
+      }
+      if (res.status === 'not_found') {
+        await storage.removeItem(marker);
+        await storage.removeItem(marker + '_op');
+        setUnknown('');
+        return false;
+      }
+    } catch {
+      // Keep marker so user can acknowledge manually.
+    }
+    return false;
+  }
   async function acknowledge() {
     await storage.removeItem(marker);
+    await storage.removeItem(marker + '_op');
     setUnknown('');
   }
   const [draft, setDraft] = useState<Draft>();
@@ -87,6 +114,7 @@ export function useIntake(initial: Start | null, onSaved: (s: Start) => void, us
       const key = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       if (req.body instanceof FormData) req.body.append('operation_id', key);
       else req.body.operation_id = key;
+      await storage.setItem(marker + '_op', key);
       pending.current = req;
     }
     lock.current = true;
@@ -99,6 +127,7 @@ export function useIntake(initial: Start | null, onSaved: (s: Start) => void, us
         body: req.body instanceof FormData ? req.body : JSON.stringify(req.body),
       });
       await storage.removeItem(marker);
+      await storage.removeItem(marker + '_op');
       if (alive.current) {
         accept(d);
         pending.current = null;
@@ -111,6 +140,7 @@ export function useIntake(initial: Start | null, onSaved: (s: Start) => void, us
         if (known) {
           pending.current = null;
           await storage.removeItem(marker);
+          await storage.removeItem(marker + '_op');
         }
         setRetryable(!known);
         setError(e instanceof Error ? e.message : 'Không nhận được phản hồi.');
@@ -120,5 +150,5 @@ export function useIntake(initial: Start | null, onSaved: (s: Start) => void, us
       if (alive.current) setBusy(false);
     }
   }
-  return { draft, busy: busy || checking, error, legacy, retryable, send, reload, unknown, acknowledge };
+  return { draft, busy: busy || checking, error, legacy, retryable, send, reload, unknown, acknowledge, reconcilePending };
 }
