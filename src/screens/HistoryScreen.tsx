@@ -1,38 +1,95 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertCircle, CheckCircle2, Share2 } from 'lucide-react-native';
 
 import { formatShortDate, formatVnd, mobileApi } from '../api/client';
 import { StatusPill } from '../components/StatusPill';
 import { colors, hairline, radii, spacing, typography } from '../theme/tokens';
-import type { QuoteListItem, ReviewStatus, UserInfo } from '../types';
+import type { QuoteDetail, QuoteListItem, ReviewStatus, UserInfo } from '../types';
 
 interface HistoryScreenProps {
+  readonly onIntake?: (q: QuoteListItem) => void;
   readonly user: UserInfo;
   readonly quotes: readonly QuoteListItem[];
   readonly refreshing: boolean;
   readonly onRefresh: () => void;
 }
 
-export function HistoryScreen({ user, quotes, refreshing, onRefresh }: HistoryScreenProps) {
+function SavedDetails({ id, version }: { id: number; version: number }) {
+  const [quote, setQuote] = useState<QuoteDetail>();
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    mobileApi
+      .getQuoteDetail(id)
+      .then((result) => {
+        if (!active) return;
+        if (result.id === id && result.version === version) setQuote(result);
+        else setError('Phiên bản đã thay đổi. Hãy làm mới lịch sử.');
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : 'Không tải được báo giá.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, version]);
+  if (!quote) return <Text>{error || 'Đang tải chi tiết…'}</Text>;
+  return (
+    <View>
+      <Text style={typography.headline}>Phiên bản {version}</Text>
+      {quote.items.map((row) => (
+        <Text key={row.id}>
+          {row.name} · {row.quantity ?? 'Thiếu số lượng'} {row.unit} · VAT {row.vat_rate ?? quote.vat_percent}
+          %
+        </Text>
+      ))}
+      <Text>
+        Chiết khấu {quote.discount_percent}% · {formatVnd(quote.summary.discount_amount)}
+      </Text>
+      {quote.summary.tax_groups.map((group) => (
+        <Text key={group.rate}>
+          VAT {group.rate}% · {formatVnd(group.amount)}
+        </Text>
+      ))}
+      <Text>Tổng cộng · {formatVnd(quote.summary.total_amount)}</Text>
+    </View>
+  );
+}
+
+export function HistoryScreen({ user, quotes, refreshing, onRefresh, onIntake }: HistoryScreenProps) {
+  const [openId, setOpenId] = useState<number | null>(null);
   const isAdmin = user.role === 'admin';
 
-  const handleReview = async (quote: QuoteListItem, status: ReviewStatus) => {
+  const handleReview = async (
+    quote: QuoteListItem,
+    status: ReviewStatus,
+    keepPrice = false,
+  ): Promise<void> => {
     try {
       await mobileApi.reviewQuote(
         quote.id,
         status,
-        status === 'approved' ? 'Admin duyệt trên Mobile' : 'Admin yêu cầu kiểm tra & sửa lại'
+        status === 'approved' ? 'Admin duyệt trên Mobile' : 'Admin yêu cầu kiểm tra & sửa lại',
+        quote.version,
+        keepPrice,
       );
       onRefresh();
     } catch (err) {
+      if (!keepPrice && err instanceof Error && err.message.startsWith('Giá thay đổi')) {
+        Alert.alert('Xác nhận giá đã lưu', err.message, [
+          { text: 'Hủy', style: 'cancel' },
+          { text: 'Giữ giá lưu và duyệt', onPress: () => handleReview(quote, status, true) },
+        ]);
+        return;
+      }
       Alert.alert('Lỗi kiểm duyệt', err instanceof Error ? err.message : 'Không thể cập nhật.');
     }
   };
 
   const handleShare = async (quote: QuoteListItem) => {
     try {
-      await mobileApi.shareSavedQuoteExcel(quote.id, quote.quote_code);
+      await mobileApi.shareSavedQuoteExcel(quote.id, quote.quote_code, quote.version);
     } catch (err) {
       Alert.alert('Lỗi xuất Excel', err instanceof Error ? err.message : 'Không thể tải file.');
     }
@@ -52,6 +109,7 @@ export function HistoryScreen({ user, quotes, refreshing, onRefresh }: HistorySc
           : 'Các bảng báo giá đã lập và chia sẻ file Excel.'}
       </Text>
 
+      <Text style={typography.caption}>Mở chi tiết để xem bản đã lưu hoặc bổ sung nguồn vào nháp.</Text>
       {quotes.length === 0 ? (
         <View style={styles.emptyCard}>
           <Text style={typography.headline}>Chưa có báo giá nào</Text>
@@ -63,11 +121,7 @@ export function HistoryScreen({ user, quotes, refreshing, onRefresh }: HistorySc
         <View style={styles.stack}>
           {quotes.map((q) => {
             const tone =
-              q.review_status === 'approved'
-                ? 'green'
-                : q.review_status === 'needs_fix'
-                  ? 'red'
-                  : 'neutral';
+              q.review_status === 'approved' ? 'green' : q.review_status === 'needs_fix' ? 'red' : 'neutral';
             const statusText =
               q.review_status === 'approved'
                 ? 'Đã duyệt'
@@ -97,15 +151,28 @@ export function HistoryScreen({ user, quotes, refreshing, onRefresh }: HistorySc
                   <Text style={[styles.totalValue, typography.mono]}>{formatVnd(q.total_amount)}</Text>
                 </View>
 
+                <Pressable onPress={() => setOpenId(openId === q.id ? null : q.id)}>
+                  <Text>{openId === q.id ? 'Đóng chi tiết' : 'Xem chi tiết'}</Text>
+                </Pressable>
+                {openId === q.id && <SavedDetails key={q.version} id={q.id} version={q.version} />}
+                {onIntake && (q.review_status !== 'approved' || isAdmin) && (
+                  <Pressable onPress={() => onIntake(q)}>
+                    <Text>Bổ sung nguồn vào nháp</Text>
+                  </Pressable>
+                )}
                 <View style={styles.divider} />
 
                 <View style={styles.actionsRow}>
-                  <Pressable style={styles.actionBtn} onPress={() => handleShare(q)}>
+                  <Pressable
+                    style={[styles.actionBtn, { opacity: q.review_status === 'approved' ? 1 : 0.4 }]}
+                    disabled={q.review_status !== 'approved'}
+                    onPress={() => handleShare(q)}
+                  >
                     <Share2 size={15} color={colors.accent} />
                     <Text style={[styles.actionText, { color: colors.accent }]}>Gửi Excel</Text>
                   </Pressable>
 
-                  {isAdmin && q.review_status !== 'approved' && (
+                  {isAdmin && q.review_status === 'draft' && (
                     <Pressable style={styles.actionBtn} onPress={() => handleReview(q, 'approved')}>
                       <CheckCircle2 size={15} color={colors.green} />
                       <Text style={[styles.actionText, { color: colors.green }]}>Duyệt khóa</Text>
@@ -142,7 +209,12 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   totalValue: { fontSize: 16.5, fontWeight: '700', color: colors.label },
   divider: { height: hairline, backgroundColor: colors.separator },
-  actionsRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  actionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36 },
   actionText: { fontSize: 13.5, fontWeight: '600' },
   emptyCard: {

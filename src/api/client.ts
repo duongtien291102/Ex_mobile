@@ -4,6 +4,8 @@ import * as Sharing from 'expo-sharing';
 
 import type {
   AttachmentItem,
+  DraftQuoteItem,
+  QuoteSummaryNumbers,
   LoginResponse,
   MobileFileAsset,
   ParseResponse,
@@ -16,7 +18,11 @@ import type {
 } from '../types';
 
 const TOKEN_KEY = 'baogia_ai_jwt';
-const DEFAULT_API_BASE = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://ex.hoangvien.io.vn').replace(/\/$/, '');
+function apiBase(): string {
+  const base = process.env.EXPO_PUBLIC_API_BASE_URL?.trim();
+  if (!base) throw new Error('Chưa cấu hình địa chỉ API.');
+  return base.replace(/\/$/, '');
+}
 
 let memoryToken: string | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
@@ -48,7 +54,7 @@ export async function saveToken(token: string | null): Promise<void> {
   }
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const token = await getToken();
   const isFormData = init?.body instanceof FormData;
   const headers: Record<string, string> = {
@@ -56,7 +62,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
   };
 
-  const res = await fetch(`${DEFAULT_API_BASE}${path}`, {
+  const res = await fetch(`${apiBase()}${path}`, {
     ...init,
     headers: {
       ...headers,
@@ -79,7 +85,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Fail closed with generic status message
     }
-    throw new Error(message);
+    throw Object.assign(new Error(message),{status:res.status});
   }
 
   return (await res.json()) as T;
@@ -92,7 +98,7 @@ async function uploadSingleFileMultipart<T>(
   parameters: Record<string, string>
 ): Promise<T> {
   const token = await getToken();
-  const res = await FileSystem.uploadAsync(`${DEFAULT_API_BASE}${path}`, file.uri, {
+  const res = await FileSystem.uploadAsync(`${apiBase()}${path}`, file.uri, {
     httpMethod: 'POST',
     uploadType: FileSystem.FileSystemUploadType.MULTIPART,
     fieldName,
@@ -125,7 +131,7 @@ async function uploadSingleFileMultipart<T>(
 
 export const mobileApi = {
   getBaseUrl(): string {
-    return DEFAULT_API_BASE;
+    return process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || '';
   },
 
   login(username: string, password: string): Promise<LoginResponse> {
@@ -203,6 +209,12 @@ export const mobileApi = {
     });
   },
 
+  recalculate(payload: Pick<QuoteCreatePayload, 'items' | 'discount_percent' | 'vat_percent'>, signal: AbortSignal) {
+    return requestJson<{ items: Array<DraftQuoteItem & { line_vat: number; line_discount: number }>; summary: QuoteSummaryNumbers }>(
+      '/api/quotes/recalculate', { method: 'POST', body: JSON.stringify(payload), signal }
+    );
+  },
+
   saveQuote(payload: QuoteCreatePayload): Promise<QuoteDetail> {
     return requestJson<QuoteDetail>('/api/quotes', {
       method: 'POST',
@@ -218,28 +230,27 @@ export const mobileApi = {
     return requestJson<QuoteDetail>(`/api/quotes/${id}`);
   },
 
-  reviewQuote(id: number, reviewStatus: ReviewStatus, reviewNote: string): Promise<QuoteDetail> {
+  reviewQuote(id: number, reviewStatus: ReviewStatus, reviewNote: string, version: number, keepPrice = false): Promise<QuoteDetail> {
     return requestJson<QuoteDetail>(`/api/quotes/${id}/review`, {
       method: 'PATCH',
-      body: JSON.stringify({ review_status: reviewStatus, review_note: reviewNote }),
+      body: JSON.stringify({ review_status: reviewStatus, review_note: reviewNote, expected_version: version, confirm_saved_prices: keepPrice }),
     });
   },
 
-  async shareSavedQuoteExcel(id: number, quoteCode: string): Promise<void> {
+  async shareSavedQuoteExcel(id: number, quoteCode: string, version: number): Promise<void> {
     const token = await getToken();
-    const targetUri = `${FileSystem.cacheDirectory}${quoteCode}.xlsx`;
-    const result = await FileSystem.downloadAsync(`${DEFAULT_API_BASE}/api/quotes/${id}/export`, targetUri, {
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Thiết bị chưa hỗ trợ chia sẻ tệp.');
+    const targetUri = `${FileSystem.cacheDirectory}${quoteCode}-v${version}.xlsx`;
+    const result = await FileSystem.downloadAsync(`${apiBase()}/api/quotes/${id}/export?version=${version}`, targetUri, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (result.status !== 200) {
       throw new Error('Không thể tải file Excel từ máy chủ.');
     }
-    if (await Sharing.isAvailableAsync()) {
-      await Sharing.shareAsync(result.uri, {
+    await Sharing.shareAsync(result.uri, {
         mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        dialogTitle: `Chia sẻ ${quoteCode}.xlsx`,
-      });
-    }
+        dialogTitle: `Chia sẻ ${quoteCode}-v${version}.xlsx`,
+    });
   },
 
   listAttachments(): Promise<AttachmentItem[]> {

@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { useCreateOperation, useQuoteTotals } from '../useQuoteTotals';
+import React, { useRef, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +13,7 @@ import {
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, FileSpreadsheet, FileUp, LogOut, Plus, Save, Share2, Sparkles, Trash2 } from 'lucide-react-native';
+import { Camera, FileSpreadsheet, FileUp, LogOut, Plus, Save, Sparkles, Trash2 } from 'lucide-react-native';
 
 import { formatVnd, mobileApi } from '../api/client';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -45,9 +46,10 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
   const [sheets, setSheets] = useState<string[]>(['Báo giá chính']);
   const [activeSheet, setActiveSheet] = useState('Báo giá chính');
   const [items, setItems] = useState<DraftQuoteItem[]>([]);
-  const [savedQuote, setSavedQuote] = useState<{ id: number; code: string } | null>(null);
 
   const [busyExtract, setBusyExtract] = useState(false);
+  const operation = useCreateOperation();
+  const saving = useRef(false);
   const [busySave, setBusySave] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [expandedItemIdx, setExpandedItemIdx] = useState<number | null>(null);
@@ -60,15 +62,12 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
     [items, activeSheet]
   );
 
-  const totals = useMemo(() => {
-    const subtotal = items.reduce(
-      (sum, it) => sum + Math.round((Number(it.quantity) || 0) * (Number(it.unit_price) || 0)),
-      0
-    );
-    const vatRate = Math.min(Math.max(Number(vatPercent) || 0, 0), 100);
-    const vatAmount = Math.round(subtotal * (vatRate / 100));
-    return { subtotal, vatAmount, total: subtotal + vatAmount };
-  }, [items, vatPercent]);
+  const [discount, setDiscount] = useState('0');
+  const discountValue = Number(discount.replace(',', '.'));
+  const vatValue = Number(vatPercent.replace(',', '.'));
+  const { result, error: priceError, retry } = useQuoteTotals(items, discountValue, vatValue);
+  const totals = result?.summary;
+
 
   const handleCaptureCamera = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -162,32 +161,40 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
   };
 
   const handleExtract = async () => {
+    if (busyExtract) return;
+    if (items.some(row => row.source_batch)) {
+      setStatusBanner('Chưa hỗ trợ hợp nhất nhiều lô. Hãy lập báo giá mới cho lô tiếp theo.');
+      return;
+    }
     setBusyExtract(true);
     setStatusBanner(null);
-    setSavedQuote(null);
     try {
-      const vatNum = Number(vatPercent) || 10;
+      const vatNum = vatValue;
       let res;
       if (mode === 'message') {
         if (!messageText.trim()) {
           Alert.alert('Thiếu nội dung', 'Hãy dán tin nhắn hoặc số lượng khách gửi.');
           return;
         }
-        res = await mobileApi.parseMessage(messageText, activeSheet, 0, vatNum);
+        res = await mobileApi.parseMessage(messageText, activeSheet, discountValue, vatNum);
       } else if (mode === 'schematic') {
         if (assets.length === 0) {
           Alert.alert('Chưa chọn sơ đồ', 'Hãy chọn ảnh hoặc PDF sơ đồ nguyên lý.');
           return;
         }
-        res = await mobileApi.parseSchematic(assets[0], activeSheet, extraHint, 0, vatNum);
+        res = await mobileApi.parseSchematic(assets[0], activeSheet, extraHint, discountValue, vatNum);
       } else {
         if (assets.length === 0) {
           Alert.alert('Chưa chụp giấy tờ', 'Hãy chụp ảnh hoặc chọn ảnh giấy tờ cần nhập Excel.');
           return;
         }
-        res = await mobileApi.parseDocuments(assets, activeSheet, extraHint, 0, vatNum);
+        res = await mobileApi.parseDocuments(assets, activeSheet, extraHint, discountValue, vatNum);
       }
 
+      if (!res.items.length) {
+        setStatusBanner(res.warning || 'Chưa đọc được vật tư.');
+        return;
+      }
       const detected = res.detected_sheets.length > 0 ? res.detected_sheets : [activeSheet];
       setSheets((prev) => Array.from(new Set([...prev, ...detected])));
       setActiveSheet(detected[0]);
@@ -202,20 +209,27 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
     }
   };
 
-  const updateItemNumber = (globalIndex: number, field: 'quantity' | 'unit_price', raw: string) => {
-    const parsed = Number(raw.replace(/[^0-9.]/g, '')) || 0;
-    setItems((prev) =>
-      prev.map((it, idx) => {
-        if (idx !== globalIndex) return it;
-        const next = { ...it, [field]: parsed };
-        next.line_total = Math.round(next.quantity * next.unit_price);
-        return next;
-      })
-    );
+  const editRow = (index: number, patch: Partial<DraftQuoteItem>) =>
+    setItems(rows => rows.map((row, i) => i === index ? { ...row, confirmed: false, ...patch } : row));
+
+  const updateItemNumber = (index: number, field: 'quantity' | 'unit_price' | 'vat_rate', raw: string) => {
+    const value = Number(raw.replace(',', '.'));
+    if (!Number.isFinite(value) || value < 0) return;
+    if (field === 'unit_price') editRow(index, { unit_price: value, match_status: 'suggested' });
+    else editRow(index, { [field]: raw.trim() ? value : null });
   };
 
   const removeItem = (globalIndex: number) => {
     setItems((prev) => prev.filter((_, idx) => idx !== globalIndex));
+  };
+
+  const addManualRow = () => {
+    setExpandedItemIdx(items.length);
+    setItems(rows => [...rows, {
+      sheet_name: activeSheet, price_item_id: null, item_code: '', raw_text: '',
+      name: '', spec: '', brand: '', unit: '', quantity: null, unit_price: 0,
+      line_total: 0, match_status: 'unmatched', match_score: 0, note: '', suggestions: []
+    }]);
   };
 
   const handleAddSheet = () => {
@@ -224,30 +238,30 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
     setActiveSheet(nextName);
   };
 
-  const handleSaveAndOptionallyShare = async (shouldShare: boolean) => {
-    if (items.length === 0) return;
+  const handleSave = async () => {
+    if (!totals || busyExtract || saving.current) return;
+    saving.current = true;
     setBusySave(true);
     try {
-      const created = await mobileApi.saveQuote({
+      const payload = {
         title: title.trim() || 'Báo giá sản phẩm',
         customer_name: customerName.trim(),
         customer_contact: '',
         source_type: mode,
         raw_input: mode === 'message' ? messageText : assets.map((a) => a.name).join(', '),
         notes: 'Lập từ ứng dụng BáoGiá AI Mobile',
-        discount_percent: 0,
-        vat_percent: Number(vatPercent) || 10,
+        discount_percent: discountValue,
+        vat_percent: vatValue,
         items,
-      });
-      setSavedQuote({ id: created.id, code: created.quote_code });
+      };
+      const created = await mobileApi.saveQuote({ ...payload, operation_id: operation.key(payload) });
+      operation.clear();
       setStatusBanner(`Đã lưu báo giá ${created.quote_code}.`);
       onQuoteSaved();
-      if (shouldShare) {
-        await mobileApi.shareSavedQuoteExcel(created.id, created.quote_code);
-      }
     } catch (err) {
       Alert.alert('Không thể lưu', err instanceof Error ? err.message : 'Vui lòng thử lại.');
     } finally {
+      saving.current = false;
       setBusySave(false);
     }
   };
@@ -364,6 +378,7 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
       )}
 
       {/* Kết quả bóc tách nhiều Sheet */}
+      <Pressable style={styles.secondaryBtn} onPress={addManualRow}><Text>Nhập dòng thủ công</Text></Pressable>
       {items.length > 0 && (
         <View style={styles.sectionLarge}>
           {/* Thanh chuyển Sheet */}
@@ -392,7 +407,7 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
           <View style={styles.itemsStack}>
             {activeItems.map(({ item, globalIndex }) => {
               const isEditing = expandedItemIdx === globalIndex;
-              const lineTotal = Math.round((item.quantity || 0) * (item.unit_price || 0));
+              const lineTotal = result?.items[globalIndex].line_total;
               return (
                 <Pressable
                   key={globalIndex}
@@ -427,10 +442,10 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
                   />
 
                   <View style={styles.itemPriceFooter}>
-                    <Text style={[styles.lineTotal, typography.mono]}>{formatVnd(lineTotal)}</Text>
+                    <Text style={[styles.lineTotal, typography.mono]}>{lineTotal == null || item.quantity == null ? '—' : formatVnd(lineTotal)}</Text>
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={[styles.qtyReadout, typography.mono]}>
-                        {item.quantity} {item.unit}
+                        {item.quantity ?? 'Thiếu SL'} {item.unit} · VAT {item.vat_rate ?? vatValue}%
                       </Text>
                       <Text style={[typography.caption, typography.mono]}>
                         {formatVnd(item.unit_price)}/{item.unit}
@@ -438,6 +453,19 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
                     </View>
                   </View>
 
+                  {item.source_unit_price != null && <Text>Giá nguồn {formatVnd(item.source_unit_price)}</Text>}
+                  {!item.confirmed && item.match_status !== 'exact' && <Text>Cần soát giá và quy cách</Text>}
+                  {isEditing && <>
+                    <TextInput style={styles.numInput} placeholder="Tên vật tư" value={item.name} onChangeText={name => editRow(globalIndex, { name })} />
+                    <Text style={typography.caption}>VAT dòng (%) · để trống dùng mức chung</Text>
+                    <TextInput style={styles.numInput} keyboardType="decimal-pad"
+                      value={String(item.vat_rate ?? '')} onChangeText={v => updateItemNumber(globalIndex, 'vat_rate', v)} />
+                    <Text style={typography.caption}>Đơn vị</Text>
+                    <TextInput style={styles.numInput} value={item.unit} onChangeText={unit => editRow(globalIndex, { unit, match_status: 'suggested' })} />
+                    <Pressable onPress={() => editRow(globalIndex, { confirmed: !item.confirmed })}>
+                      <Text>{item.confirmed ? '✓ Đã soát giá và quy cách' : 'Xác nhận giá và quy cách'}</Text>
+                    </Pressable>
+                  </>}
                   {isEditing && (
                     <View style={styles.itemNumbersRow}>
                       <View style={styles.numField}>
@@ -445,7 +473,7 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
                         <TextInput
                           style={[styles.numInput, typography.mono]}
                           keyboardType="decimal-pad"
-                          value={String(item.quantity)}
+                          value={String(item.quantity ?? '')}
                           onChangeText={(v) => updateItemNumber(globalIndex, 'quantity', v)}
                         />
                       </View>
@@ -454,7 +482,7 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
                         <TextInput
                           style={[styles.numInput, typography.mono]}
                           keyboardType="numeric"
-                          value={String(Math.round(item.unit_price))}
+                          value={String(item.unit_price)}
                           onChangeText={(v) => updateItemNumber(globalIndex, 'unit_price', v)}
                         />
                       </View>
@@ -485,7 +513,11 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
             </View>
             <View style={styles.divider} />
             <View style={styles.formRow}>
-              <Text style={styles.formLabel}>Thuế VAT (%)</Text>
+              <Text style={styles.formLabel}>Chiết khấu (%)</Text>
+              <TextInput style={styles.formInput} keyboardType="decimal-pad" value={discount} onChangeText={setDiscount} />
+            </View>
+            <View style={styles.formRow}>
+              <Text style={styles.formLabel}>VAT mặc định (%)</Text>
               <TextInput
                 style={[styles.formInput, typography.mono, { textAlign: 'right' }]}
                 keyboardType="numeric"
@@ -497,42 +529,39 @@ export function WorkspaceScreen({ user, onLogout, onQuoteSaved }: WorkspaceScree
 
           {/* Tổng cộng & Xuất Excel */}
           <View style={styles.summaryCard}>
+            {!totals ? (priceError ? <Text onPress={retry}>{priceError} · Thử lại</Text> : <Text>Đang tính…</Text>) : <>
             <View style={styles.summaryLine}>
               <Text style={typography.subhead}>Tạm tính ({items.length} dòng)</Text>
               <Text style={[typography.body, typography.mono]}>{formatVnd(totals.subtotal)}</Text>
             </View>
             <View style={styles.summaryLine}>
-              <Text style={typography.subhead}>VAT ({vatPercent || 0}%)</Text>
-              <Text style={[typography.body, typography.mono]}>{formatVnd(totals.vatAmount)}</Text>
+              <Text style={typography.subhead}>Chiết khấu</Text>
+              <Text style={typography.mono}>−{formatVnd(totals.discount_amount)}</Text>
             </View>
+            {totals.tax_groups.map(g => (
+              <View key={g.rate} style={styles.summaryLine}>
+                <Text style={typography.subhead}>VAT {g.rate}%</Text>
+                <Text style={typography.mono}>{formatVnd(g.amount)}</Text>
+              </View>
+            ))}
             <View style={styles.summaryDivider} />
             <View style={styles.summaryLine}>
               <Text style={typography.headline}>Tổng thanh toán</Text>
-              <Text style={[styles.grandTotal, typography.mono]}>{formatVnd(totals.total)}</Text>
+              <Text style={[styles.grandTotal, typography.mono]}>{formatVnd(totals.total_amount)}</Text>
             </View>
 
             <View style={styles.exportRow}>
               <Pressable
                 style={styles.secondaryBtn}
-                disabled={busySave}
-                onPress={() => handleSaveAndOptionallyShare(false)}
+                disabled={busySave || busyExtract}
+                onPress={handleSave}
               >
                 <Save size={16} color={colors.label} />
                 <Text style={styles.secondaryBtnText}>Lưu</Text>
               </Pressable>
-              <Pressable
-                style={[styles.primaryAction, { flex: 1, marginTop: 0 }]}
-                disabled={busySave}
-                onPress={() =>
-                  savedQuote
-                    ? mobileApi.shareSavedQuoteExcel(savedQuote.id, savedQuote.code)
-                    : handleSaveAndOptionallyShare(true)
-                }
-              >
-                <Share2 size={16} color="#FFFFFF" />
-                <Text style={styles.primaryActionText}>Lưu &amp; Gửi Excel</Text>
-              </Pressable>
             </View>
+            <Text style={typography.caption}>Chia sẻ Excel trong Lịch sử sau khi duyệt.</Text>
+            </>}
           </View>
         </View>
       )}

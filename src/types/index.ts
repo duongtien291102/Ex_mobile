@@ -51,7 +51,11 @@ export interface DraftQuoteItem {
   spec: string;
   brand: string;
   unit: string;
-  quantity: number;
+  quantity: number | null;
+  vat_rate?: number | null;
+  source_batch?: string;
+  confirmed?: boolean;
+  source_unit_price?: number | null;
   unit_price: number;
   line_total: number;
   match_status: MatchStatus;
@@ -61,6 +65,7 @@ export interface DraftQuoteItem {
 }
 
 export interface QuoteSummaryNumbers {
+  tax_groups: Array<{ rate: number; amount: number; taxable_amount: number }>;
   readonly subtotal: number;
   readonly discount_percent: number;
   readonly discount_amount: number;
@@ -79,6 +84,7 @@ export interface ParseResponse {
 }
 
 export interface QuoteCreatePayload {
+  operation_id?: string;
   title: string;
   customer_name: string;
   customer_contact: string;
@@ -91,6 +97,7 @@ export interface QuoteCreatePayload {
 }
 
 export interface QuoteListItem {
+  version: number;
   readonly id: number;
   readonly quote_code: string;
   readonly title: string;
@@ -107,6 +114,8 @@ export interface QuoteListItem {
 }
 
 export interface QuoteDetail {
+  version: number;
+  summary: QuoteSummaryNumbers;
   readonly id: number;
   readonly quote_code: string;
   readonly title: string;
@@ -135,7 +144,11 @@ export interface QuoteDetail {
     readonly spec: string;
     readonly brand: string;
     readonly unit: string;
-    readonly quantity: number;
+    readonly quantity: number | null;
+    vat_rate?: number | null;
+    source_batch?: string;
+    confirmed?: boolean;
+    source_unit_price?: number | null;
     readonly unit_price: number;
     readonly line_total: number;
     readonly match_status: MatchStatus;

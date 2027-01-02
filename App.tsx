@@ -1,5 +1,8 @@
+import { Btn } from './src/intake/controls';
+import { Intake } from './src/intake/Intake';
+import type { Start } from './src/intake/model';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { Alert, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
@@ -14,8 +17,29 @@ import { colors } from './src/theme/tokens';
 import type { AttachmentItem, PriceItem, QuoteListItem, UserInfo } from './src/types';
 
 export default function App() {
+  const [classic, setClassic] = useState(false);
+  const [session, setSession] = useState<Start | null>(null);
+  const [epoch, setEpoch] = useState(0);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [user, setUser] = useState<UserInfo | null>(null);
+  const [dirty, setDirty] = useState(false);
+  function leave(action: () => void) {
+    if (!dirty) {
+      action();
+      return;
+    }
+    Alert.alert('Rời báo giá?', 'Có thay đổi chưa lưu hoặc đang chờ máy chủ.', [
+      { text: 'Ở lại', style: 'cancel' },
+      {
+        text: 'Rời đi',
+        style: 'destructive',
+        onPress: () => {
+          setDirty(false);
+          action();
+        },
+      },
+    ]);
+  }
   const [tab, setTab] = useState<MobileTab>('workspace');
 
   const [catalog, setCatalog] = useState<PriceItem[]>([]);
@@ -25,6 +49,9 @@ export default function App() {
 
   const handleLogout = useCallback(() => {
     void saveToken(null);
+    setSession(null);
+    setClassic(false);
+    setEpoch((n) => n + 1);
     setUser(null);
     setCatalog([]);
     setQuotes([]);
@@ -99,20 +126,71 @@ export default function App() {
       <StatusBar style="dark" />
       <SafeAreaView style={styles.shell} edges={['top', 'left', 'right']}>
         <View style={styles.body}>
-          {tab === 'workspace' && (
+          {tab === 'workspace' && !classic && (
+            <>
+              <Btn click={() => leave(handleLogout)}>Đăng xuất</Btn>
+              {session && (
+                <Btn
+                  click={() =>
+                    leave(() => {
+                      setSession(null);
+                      setEpoch((n) => n + 1);
+                    })
+                  }
+                >
+                  Tạo báo giá khác
+                </Btn>
+              )}
+              <Intake
+                onDirty={setDirty}
+                userId={user.id}
+                key={epoch}
+                initial={session}
+                onSaved={(s) => {
+                  setSession(s);
+                  void loadAll();
+                }}
+                onClassic={() => leave(() => setClassic(true))}
+                isAdmin={user.role === 'admin'}
+              />
+            </>
+          )}
+          {tab === 'workspace' && classic && <Btn click={() => setClassic(false)}>Nhập nhiều nguồn</Btn>}
+          {tab === 'workspace' && classic && (
             <WorkspaceScreen user={user} onLogout={handleLogout} onQuoteSaved={() => void loadAll()} />
           )}
           {tab === 'catalog' && (
             <CatalogScreen items={catalog} refreshing={refreshing} onRefresh={() => void loadAll()} />
           )}
           {tab === 'history' && (
-            <HistoryScreen user={user} quotes={quotes} refreshing={refreshing} onRefresh={() => void loadAll()} />
+            <HistoryScreen
+              onIntake={(q) => {
+                setSession({ id: q.id, version: q.version });
+                setEpoch((n) => n + 1);
+                setClassic(false);
+                setTab('workspace');
+              }}
+              user={user}
+              quotes={quotes}
+              refreshing={refreshing}
+              onRefresh={() => void loadAll()}
+            />
           )}
           {tab === 'files' && (
             <FilesScreen files={files} refreshing={refreshing} onRefresh={() => void loadAll()} />
           )}
         </View>
-        <TabBar active={tab} onChange={setTab} isAdmin={user.role === 'admin'} />
+        <TabBar
+          active={tab}
+          onChange={(next) => {
+            if (tab === next) return;
+            leave(() => {
+              setTab(next);
+              if (next === 'history') void loadAll();
+            });
+          }}
+          isAdmin={user.role === 'admin'}
+        />
       </SafeAreaView>
     </SafeAreaProvider>
   );
